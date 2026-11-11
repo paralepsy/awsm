@@ -1,0 +1,11 @@
+BasedOnStyle: LLVM
+ColumnLimit: 80
+IndentPPDirectives: BeforeHash
+PointerAlignment: Middle
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^<'
+    Priority: 1
+  - Regex: '^"'
+    Priority: 2

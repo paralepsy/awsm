@@ -1,0 +1,55 @@
+#!/bin/bash
+shopt -s globstar nullglob
+
+: "${CC=clang}"
+: "${CFLAGS=-std=c99 -Wall -Wextra -Wpedantic -Wno-gnu-zero-variadic-macro-arguments -DAWSM_VERSION=\"1.0.0\"}"
+: "${FC=clang-format}"
+: "${FFLAGS=-i}"
+: "${TARGET=awsm}"
+: "${PREFIX=/usr/local/bin}"
+
+for arg in "$@"; do
+  case "${arg}" in
+    clean|c)
+      rm -f compile_flags.txt "${TARGET}"
+    ;;
+    install|i)
+      mkdir -p "${PREFIX}"
+      cp "${TARGET}" "${PREFIX}"
+      chmod 755 "${PREFIX}/${TARGET}"
+    ;;
+    install_link|l)
+      mkdir -p "${PREFIX}"
+      ln -sf "${PWD}/${TARGET}" "${PREFIX}/${TARGET}"
+    ;;
+    uninstall|u)
+      rm -f "${PREFIX}/${TARGET}"
+    ;;
+    genflags|g)
+      if [ ! -f compile_flags.txt ]; then
+        for flag in ${CFLAGS}; do
+          echo "${flag}" >> compile_flags.txt
+        done
+      fi
+    ;;
+    format|f)
+      ${FC} ${FFLAGS} **/*.c **/*.h
+    ;;
+    build|b)
+      if [[ ! -f src/stb_ds.h ]]; then
+        git clone https://github.com/nothings/stb.git /tmp/stb --depth=1
+        cp /tmp/stb/stb_ds.h src/stb_ds.h
+      fi
+
+      if [[ ! -f src/clog.h ]]; then
+        git clone https://codeberg.org/paralepsy/clog.git /tmp/clog --depth=1
+        cp /tmp/clog/clog.h src/clog.h
+      fi
+
+      ${CC} ${CFLAGS} **/*.c -o "${TARGET}"
+    ;;
+    *)
+      :
+    ;;
+  esac
+done
