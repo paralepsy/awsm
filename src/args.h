@@ -8,16 +8,17 @@
   #error "AWSM_VERSION is undefined"
 #endif
 
-typedef struct awsm_stream {
+typedef struct awsm_file {
   uint16_t id;
   int fd;
-} awsm_stream;
+} awsm_file;
 
 typedef struct awsm_args {
   int * inputs;
-  awsm_stream * streams;
+  awsm_file * files;
 
-  uint16_t entry;
+  uint16_t entry, sram, vram;
+
   bool debug;
 } awsm_args;
 
