@@ -15,12 +15,14 @@ int main(int _, char ** argv) {
   printf("  files  = %s,\n", args.files ? "[...]" : "[]");
   printf("  entry  = %s,\n", args.entry);
   printf("  sram   = %u,\n", args.sram);
-  printf("  vram   = %u,\n", args.vram);
-  puts("}\n");
+  printf("  width  = %u,\n", args.width);
+  printf("  height = %u,\n", args.height);
+  puts("}");
 
   if (!args.inputs)
     return 0;
 
+  putchar('\n');
   awsm_tok * toks = NULL;
   for (ptrdiff_t i = 0; i < arrlen(args.inputs); i++)
     awsm_tok_ify(args, i, &toks);

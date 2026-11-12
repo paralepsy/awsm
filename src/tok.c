@@ -103,10 +103,12 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
 void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
   int ch = EOF;
   awsm_file file = args.inputs[idx];
-  struct awsm_tok_location loc = {file.id, 1, 1};
+  awsm_tok_location loc = {file.id, 1, 1};
 
   while ((ch = awsm_tok_next(file.fp, &loc)) != EOF) {
     awsm_tok tok = {0};
+    awsm_tok_location sloc = loc;
+    sloc.col--;
 
     switch (ch) {
     case '#':
@@ -263,7 +265,7 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
                   loc.file, loc.line, loc.col, ch);
     }
 
-    tok.loc = loc;
+    tok.loc = sloc;
     arrput(*toks, tok);
   }
 }
