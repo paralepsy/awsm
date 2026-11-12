@@ -1,0 +1,259 @@
+#include "tok.h"
+
+#include <ctype.h>
+#include <stdbool.h>
+#include <string.h>
+
+#include "insn.h"
+#include "util.h"
+
+static awsm_tok_location primeval_wizard;
+
+static int awsm_tok_next(FILE * fp, awsm_tok_location * loc) {
+  primeval_wizard = *loc;
+  int ch = fgetc(fp);
+  if (ch == '\n') {
+    loc->line++;
+    loc->col = 1;
+  } else if (ch != EOF) {
+    loc->col++;
+  }
+  return ch;
+}
+
+static void awsm_tok_back(FILE * fp, int ch, awsm_tok_location * loc) {
+  if (ch != EOF) {
+    ungetc(ch, fp);
+    *loc = primeval_wizard;
+  }
+}
+
+char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
+  int ch = EOF;
+  char * str = NULL;
+  bool in_escape = false;
+
+  while ((ch = awsm_tok_next(fp, loc))) {
+    if (ch == EOF) {
+      awsm_fatalf(
+          "file ended before closing \" was found (line %zu, col %zu)\n\t",
+          loc->line, loc->col);
+    }
+
+    if (!in_escape && ch == '"') {
+      break;
+    }
+
+    if (in_escape) {
+      in_escape = false;
+      switch (ch) {
+      case '\\':
+        arrput(str, '\\');
+        continue;
+      case '\'':
+        arrput(str, '\'');
+        continue;
+      case '"':
+        arrput(str, '\"');
+        continue;
+      case '?':
+        arrput(str, '\?');
+        continue;
+      case '0':
+        arrput(str, '\0');
+        continue;
+      case 'n':
+        arrput(str, '\n');
+        continue;
+      case 't':
+        arrput(str, '\t');
+        continue;
+      case 'a':
+        arrput(str, '\a');
+        continue;
+      case 'b':
+        arrput(str, '\b');
+        continue;
+      case 'f':
+        arrput(str, '\f');
+        continue;
+      case 'r':
+        arrput(str, '\r');
+        continue;
+      case 'v':
+        arrput(str, '\v');
+        continue;
+      default:
+        awsm_fatalf("encountered invalid escape sequence (line %zu, col "
+                    "%zu)\n\t\\%c",
+                    loc->line, loc->col, ch);
+      }
+    }
+
+    if (ch == '\\')
+      in_escape = true;
+    else
+      arrput(str, ch);
+  }
+
+  return str;
+}
+
+awsm_tok * awsm_tok_ify(FILE * fp) {
+  int ch = EOF;
+  struct awsm_tok_location loc = {1, 1};
+  awsm_tok * toks = NULL;
+
+  while ((ch = awsm_tok_next(fp, &loc)) != EOF) {
+    awsm_tok tok = {0};
+
+    switch (ch) {
+    case '#':
+      if ((ch = awsm_tok_next(fp, &loc)) != EOF && ch != '"')
+        awsm_fatalf("encountered unexpected token (line %zu, col %zu):\n\t%c",
+                    loc.line, loc.col, ch);
+
+      tok.type = AWSM_TOK_NUMBER;
+      char * str = awsm_tok_string(fp, &loc);
+      arrput(str, '\0');
+      tok.data.num = awsm_hash(str);
+      arrfree(str);
+      break;
+    case '{':
+      tok.type = AWSM_TOK_LBRACE;
+      break;
+    case '}':
+      tok.type = AWSM_TOK_RBRACE;
+      break;
+    case '.':
+      tok.type = AWSM_TOK_DOT;
+      break;
+    case '=':
+      tok.type = AWSM_TOK_EQ;
+      break;
+    case ',':
+      tok.type = AWSM_TOK_COMMA;
+      break;
+    case ';':
+      tok.type = AWSM_TOK_SEMI;
+      break;
+    case '"':
+      tok.type = AWSM_TOK_STRING;
+      tok.data.str = awsm_tok_string(fp, &loc);
+      break;
+    default:
+      if (isspace(ch))
+        continue;
+
+      if (isalpha(ch) || ch == '_') {
+        char * str = NULL;
+        arrput(str, ch);
+
+        while ((ch = awsm_tok_next(fp, &loc)) != EOF &&
+               (isalnum(ch) || ch == '_'))
+          arrput(str, ch);
+
+        arrput(str, '\0');
+        awsm_tok_back(fp, ch, &loc);
+
+        if (!strcmp(str, "code")) {
+          tok.type = AWSM_TOK_CODE;
+        } else if (!strcmp(str, "data")) {
+          tok.type = AWSM_TOK_DATA;
+        } else if (!strcmp(str, "r0")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R0;
+        } else if (!strcmp(str, "r1")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R1;
+        } else if (!strcmp(str, "r2")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R2;
+        } else if (!strcmp(str, "r3")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R3;
+        } else if (!strcmp(str, "r4")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R4;
+        } else if (!strcmp(str, "r5")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R5;
+        } else if (!strcmp(str, "r6")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R6;
+        } else if (!strcmp(str, "r7")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R7;
+        } else if (!strcmp(str, "r8")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R8;
+        } else if (!strcmp(str, "r9")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R9;
+        } else if (!strcmp(str, "r10")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R10;
+        } else if (!strcmp(str, "r11")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R11;
+        } else if (!strcmp(str, "r12")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R12;
+        } else if (!strcmp(str, "r13")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R13;
+        } else if (!strcmp(str, "r14")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R14;
+        } else if (!strcmp(str, "r15")) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_R15;
+        } else if (!strcmp(str, "mov")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_MOV;
+        } else if (!strcmp(str, "int")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_INT;
+        } else if (!strcmp(str, "cll")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_CLL;
+        } else if (!strcmp(str, "ret")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_RET;
+        } else {
+          tok.type = AWSM_TOK_IDENT;
+        }
+
+        if (tok.type == AWSM_TOK_IDENT) {
+          tok.data.str = str;
+          break;
+        }
+
+        arrfree(str);
+        break;
+      }
+
+      else if (isdigit(ch)) {
+        tok.data.num = ch - '0';
+        while ((ch = awsm_tok_next(fp, &loc)) != EOF) {
+          if (isdigit(ch))
+            tok.data.num = (tok.data.num * 10) + (ch - '0');
+          else {
+            awsm_tok_back(fp, ch, &loc);
+            break;
+          }
+        }
+        tok.type = AWSM_TOK_NUMBER;
+        break;
+      }
+
+      awsm_fatalf("encountered unexpected token (line %zu, col %zu):\n\t%c",
+                  loc.line, loc.col, ch);
+    }
+
+    tok.loc = loc;
+    arrput(toks, tok);
+  }
+
+  return toks;
+}
