@@ -6,6 +6,9 @@
 
 #include "util.h"
 
+// bow, ye fools who worshipeth the false gods!
+// the primeval wizard is our only saviour! all hail!
+// he doth the impossible! he made me writeth comments!
 static awsm_tok_location primeval_wizard;
 
 static int awsm_tok_next(FILE * fp, awsm_tok_location * loc) {
@@ -224,6 +227,57 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
         } else if (!strcmp(str, "mov")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_MOV;
+        } else if (!strcmp(str, "lod")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_LOD;
+        } else if (!strcmp(str, "str")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_STR;
+        } else if (!strcmp(str, "add")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_ADD;
+        } else if (!strcmp(str, "sub")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_SUB;
+        } else if (!strcmp(str, "mul")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_MUL;
+        } else if (!strcmp(str, "div")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_DIV;
+        } else if (!strcmp(str, "shf")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_SHF;
+        } else if (!strcmp(str, "and")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_AND;
+        } else if (!strcmp(str, "orr")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_ORR;
+        } else if (!strcmp(str, "xor")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_XOR;
+        } else if (!strcmp(str, "eqq")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_EQQ;
+        } else if (!strcmp(str, "ltu")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_LTU;
+        } else if (!strcmp(str, "lts")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_LTS;
+        } else if (!strcmp(str, "jiz")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_JIZ;
+        } else if (!strcmp(str, "jnz")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_JNZ;
+        } else if (!strcmp(str, "psh")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_PSH;
+        } else if (!strcmp(str, "pop")) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_POP;
         } else if (!strcmp(str, "int")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_INT;
