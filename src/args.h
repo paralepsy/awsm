@@ -10,15 +10,16 @@
 #endif
 
 typedef struct awsm_file {
-  uint16_t id;
+  char * id;
   FILE * fp;
 } awsm_file;
 
 typedef struct awsm_args {
-  FILE ** inputs;
+  awsm_file * inputs;
   awsm_file * files;
 
-  uint16_t entry, sram, vram;
+  uint16_t sram, vram;
+  char * entry;
   bool debug;
 } awsm_args;
 

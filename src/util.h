@@ -15,11 +15,4 @@
     exit(EXIT_FAILURE);                                                        \
   } while (0)
 
-static inline uint16_t awsm_hash(char * s) {
-  uint32_t h = 2166136261U;
-  while (*s)
-    h = (h ^ (unsigned char)*s++) * 16777619U;
-  return (h >> 16) ^ h;
-}
-
 #endif

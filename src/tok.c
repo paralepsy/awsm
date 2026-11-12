@@ -4,7 +4,6 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "insn.h"
 #include "util.h"
 
 static awsm_tok_location primeval_wizard;
@@ -36,8 +35,9 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
   while ((ch = awsm_tok_next(fp, loc))) {
     if (ch == EOF) {
       awsm_fatalf(
-          "file ended before closing \" was found (line %zu, col %zu)\n\t",
-          loc->line, loc->col);
+          "tok: file ended before closing \" was found (file %s, line %zu, "
+          "col %zu)\n\t",
+          loc->file, loc->line, loc->col);
     }
 
     if (!in_escape && ch == '"') {
@@ -84,9 +84,10 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
         arrput(str, '\v');
         continue;
       default:
-        awsm_fatalf("encountered invalid escape sequence (line %zu, col "
-                    "%zu)\n\t\\%c",
-                    loc->line, loc->col, ch);
+        awsm_fatalf(
+            "tok: encountered invalid escape sequence (file %s, line %zu, col "
+            "%zu)\n\t\\%c",
+            loc->file, loc->line, loc->col, ch);
       }
     }
 
@@ -99,24 +100,34 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
   return str;
 }
 
-awsm_tok * awsm_tok_ify(FILE * fp) {
+void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
   int ch = EOF;
-  struct awsm_tok_location loc = {1, 1};
-  awsm_tok * toks = NULL;
+  awsm_file file = args.inputs[idx];
+  struct awsm_tok_location loc = {file.id, 1, 1};
 
-  while ((ch = awsm_tok_next(fp, &loc)) != EOF) {
+  while ((ch = awsm_tok_next(file.fp, &loc)) != EOF) {
     awsm_tok tok = {0};
 
     switch (ch) {
     case '#':
-      if ((ch = awsm_tok_next(fp, &loc)) != EOF && ch != '"')
-        awsm_fatalf("encountered unexpected token (line %zu, col %zu):\n\t%c",
-                    loc.line, loc.col, ch);
+      if ((ch = awsm_tok_next(file.fp, &loc)) != EOF && ch != '"')
+        awsm_fatalf("tok: encountered unexpected token (file %s, line %zu, col "
+                    "%zu):\n\t%c",
+                    loc.file, loc.line, loc.col, ch);
 
       tok.type = AWSM_TOK_NUMBER;
-      char * str = awsm_tok_string(fp, &loc);
+      char * str = awsm_tok_string(file.fp, &loc);
       arrput(str, '\0');
-      tok.data.num = awsm_hash(str);
+      for (ptrdiff_t j = 0; j < arrlen(args.files); j++) {
+        if (!strcmp(args.files[j].id, str)) {
+          tok.data.num = j;
+          goto found;
+        }
+      }
+      awsm_fatalf(
+          "could not find referenced file: (file %s, line %zu, col %zu)\n\t%s",
+          loc.file, loc.line, loc.col, str);
+    found:
       arrfree(str);
       break;
     case '{':
@@ -139,7 +150,7 @@ awsm_tok * awsm_tok_ify(FILE * fp) {
       break;
     case '"':
       tok.type = AWSM_TOK_STRING;
-      tok.data.str = awsm_tok_string(fp, &loc);
+      tok.data.str = awsm_tok_string(file.fp, &loc);
       break;
     default:
       if (isspace(ch))
@@ -149,12 +160,12 @@ awsm_tok * awsm_tok_ify(FILE * fp) {
         char * str = NULL;
         arrput(str, ch);
 
-        while ((ch = awsm_tok_next(fp, &loc)) != EOF &&
+        while ((ch = awsm_tok_next(file.fp, &loc)) != EOF &&
                (isalnum(ch) || ch == '_'))
           arrput(str, ch);
 
         arrput(str, '\0');
-        awsm_tok_back(fp, ch, &loc);
+        awsm_tok_back(file.fp, ch, &loc);
 
         if (!strcmp(str, "code")) {
           tok.type = AWSM_TOK_CODE;
@@ -235,11 +246,11 @@ awsm_tok * awsm_tok_ify(FILE * fp) {
 
       else if (isdigit(ch)) {
         tok.data.num = ch - '0';
-        while ((ch = awsm_tok_next(fp, &loc)) != EOF) {
+        while ((ch = awsm_tok_next(file.fp, &loc)) != EOF) {
           if (isdigit(ch))
             tok.data.num = (tok.data.num * 10) + (ch - '0');
           else {
-            awsm_tok_back(fp, ch, &loc);
+            awsm_tok_back(file.fp, ch, &loc);
             break;
           }
         }
@@ -247,13 +258,12 @@ awsm_tok * awsm_tok_ify(FILE * fp) {
         break;
       }
 
-      awsm_fatalf("encountered unexpected token (line %zu, col %zu):\n\t%c",
-                  loc.line, loc.col, ch);
+      awsm_fatalf("tok: encountered unexpected token (file %s, line %zu, col "
+                  "%zu):\n\t%c",
+                  loc.file, loc.line, loc.col, ch);
     }
 
     tok.loc = loc;
-    arrput(toks, tok);
+    arrput(*toks, tok);
   }
-
-  return toks;
 }

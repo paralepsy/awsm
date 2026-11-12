@@ -43,7 +43,10 @@ awsm_args awsm_args_parse(char ** argv) {
   char * arg = NULL;
   char * nxt = NULL;
 
-  awsm_args args = {.entry = awsm_hash("main"), .sram = 32768, .vram = 32768};
+  awsm_args args = {.entry = "main", .sram = 32768, .vram = 32768};
+  arrput(args.files, ((awsm_file){.id = "/dev/stdin", .fp = stdin}));
+  arrput(args.files, ((awsm_file){.id = "/dev/stdout", .fp = stdout}));
+  arrput(args.files, ((awsm_file){.id = "/dev/stderr", .fp = stderr}));
 
   while ((arg = *argv++) != NULL) {
     nxt = *argv;
@@ -58,20 +61,19 @@ awsm_args awsm_args_parse(char ** argv) {
     } else if (!strcmp(arg, "-f") || !strcmp(arg, "--file")) {
       if (!nxt)
         awsm_fatal("args: expected file path after -f --file");
-      awsm_file file = {.id = awsm_hash(nxt), .fp = fopen(nxt, "r+")};
+      awsm_file file = {.id = nxt, .fp = fopen(nxt, "r+")};
       if (!file.fp)
         awsm_fatalf("args: could not open file:\n\t%s\n\t%s", nxt,
                     strerror(errno));
-      for (ptrdiff_t i = 0; i < arrlen(args.files); ++i)
-        if (args.files[i].id == file.id)
-          awsm_fatalf(
-              "args: the hash of\n\t%s\n\tcollides with an existing hash", nxt);
+      for (ptrdiff_t i = 0; i < arrlen(args.files); i++)
+        if (!strcmp(args.files[i].id, file.id))
+          awsm_fatalf("file\n\t%s\n\tis already open", file.id);
       arrput(args.files, file);
       argv++;
     } else if (!strcmp(arg, "-e") || !strcmp(arg, "--entry")) {
       if (!nxt)
         awsm_fatal("args: expected label string after -e --entry");
-      args.entry = awsm_hash(nxt);
+      args.entry = nxt;
       argv++;
     } else if (!strcmp(arg, "-s") || !strcmp(arg, "--sram")) {
       if (!nxt)
@@ -105,11 +107,14 @@ awsm_args awsm_args_parse(char ** argv) {
       args.vram = vram;
       argv++;
     } else {
-      FILE * tmp = fopen(arg, "r+");
-      if (!tmp)
-        awsm_fatalf("args: could not open input file:\n\t%s\n\t%s", arg,
+      awsm_file file = {.id = arg, .fp = fopen(arg, "r+")};
+      if (!file.fp)
+        awsm_fatalf("args: could not open input file:\n\t%s\n\t%s", file.id,
                     strerror(errno));
-      arrput(args.inputs, tmp);
+      for (ptrdiff_t i = 0; i < arrlen(args.inputs); i++)
+        if (!strcmp(args.inputs[i].id, file.id))
+          awsm_fatalf("input file\n\t%s\n\tis already open", file.id);
+      arrput(args.inputs, file);
     }
   }
 

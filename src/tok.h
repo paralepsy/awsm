@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "args.h"
 #include "insn.h"
 #include "stb_ds.h"
 
@@ -25,6 +26,7 @@ typedef enum awsm_tok_type {
 } awsm_tok_type;
 
 typedef struct awsm_tok_location {
+  char * file;
   size_t line, col;
 } awsm_tok_location;
 
@@ -41,6 +43,6 @@ typedef struct awsm_tok {
   awsm_tok_location loc;
 } awsm_tok;
 
-awsm_tok * awsm_tok_ify(FILE * fp);
+void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks);
 
 #endif
