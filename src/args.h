@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #ifndef AWSM_VERSION
   #error "AWSM_VERSION is undefined"
@@ -10,15 +11,14 @@
 
 typedef struct awsm_file {
   uint16_t id;
-  int fd;
+  FILE * fp;
 } awsm_file;
 
 typedef struct awsm_args {
-  int * inputs;
+  FILE ** inputs;
   awsm_file * files;
 
   uint16_t entry, sram, vram;
-
   bool debug;
 } awsm_args;
 
