@@ -33,11 +33,12 @@ typedef struct awsm_tok_location {
 typedef union awsm_tok_data {
   awsm_insn_type insn;
   awsm_insn_reg reg;
-  char * str;
   uint16_t num;
+  char * str;
 } awsm_tok_data;
 
 typedef struct awsm_tok {
+  char * capt;
   awsm_tok_type type;
   awsm_tok_data data;
   awsm_tok_location loc;

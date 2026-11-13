@@ -6,19 +6,18 @@
 
 #include "util.h"
 
-// bow, ye fools who worshipeth the false gods!
-// the primeval wizard is our only saviour! all hail!
-// he doth the impossible! he made me writeth comments!
-static awsm_tok_location primeval_wizard;
+static awsm_tok_location awsm_prevloc;
+static char * awsm_captbuf;
 
 static int awsm_tok_next(FILE * fp, awsm_tok_location * loc) {
-  primeval_wizard = *loc;
+  awsm_prevloc = *loc;
   int ch = fgetc(fp);
   if (ch == '\n') {
     loc->line++;
     loc->col = 1;
   } else if (ch != EOF) {
     loc->col++;
+    arrput(awsm_captbuf, ch);
   }
   return ch;
 }
@@ -26,7 +25,8 @@ static int awsm_tok_next(FILE * fp, awsm_tok_location * loc) {
 static void awsm_tok_back(FILE * fp, int ch, awsm_tok_location * loc) {
   if (ch != EOF) {
     ungetc(ch, fp);
-    *loc = primeval_wizard;
+    arrpop(awsm_captbuf);
+    *loc = awsm_prevloc;
   }
 }
 
@@ -158,8 +158,10 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
       tok.data.str = awsm_tok_string(file.fp, &loc);
       break;
     default:
-      if (isspace(ch))
+      if (isspace(ch)) {
+        arrsetlen(awsm_captbuf, 0);
         continue;
+      }
 
       if (isalpha(ch) || ch == '_') {
         char * str = NULL;
@@ -319,7 +321,12 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
                   loc.file, loc.line, loc.col, ch);
     }
 
+    arrput(awsm_captbuf, '\0');
     tok.loc = sloc;
+    tok.capt = awsm_captbuf;
+    awsm_captbuf = NULL;
     arrput(*toks, tok);
   }
+
+  arrfree(awsm_captbuf);
 }

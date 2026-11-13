@@ -91,6 +91,8 @@ int main(int _, char ** argv) {
       puts("UNKNOWN");
       break;
     }
+
+    printf("%s\n", tok.capt);
   }
   return 0;
 }
