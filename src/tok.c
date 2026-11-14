@@ -37,10 +37,8 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
 
   while ((ch = awsm_tok_next(fp, loc))) {
     if (ch == EOF) {
-      awsm_fatalf(
-          "tok: file ended before closing \" was found (file %s, line %zu, "
-          "col %zu)\n\t",
-          loc->file, loc->line, loc->col);
+      awsm_fatalf("tok[%s:%zu:%zu]: file ended before closing \" was found\n\t",
+                  loc->file, loc->line, loc->col);
     }
 
     if (!in_escape && ch == '"') {
@@ -88,8 +86,7 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
         continue;
       default:
         awsm_fatalf(
-            "tok: encountered invalid escape sequence (file %s, line %zu, col "
-            "%zu)\n\t\\%c",
+            "tok[%s:%zu:%zu]: encountered invalid escape sequence\n\t\\%c",
             loc->file, loc->line, loc->col, ch);
       }
     }
@@ -116,8 +113,7 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
     switch (ch) {
     case '#':
       if ((ch = awsm_tok_next(file.fp, &loc)) != EOF && ch != '"')
-        awsm_fatalf("tok: encountered unexpected token (file %s, line %zu, col "
-                    "%zu):\n\t%c",
+        awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t%c",
                     loc.file, loc.line, loc.col, ch);
 
       tok.type = AWSM_TOK_NUMBER;
@@ -129,9 +125,8 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
           goto found;
         }
       }
-      awsm_fatalf(
-          "could not find referenced file: (file %s, line %zu, col %zu)\n\t%s",
-          loc.file, loc.line, loc.col, str);
+      awsm_fatalf("tok[%s:%zu:%zu]: could not find referenced file:\n\t%s",
+                  loc.file, loc.line, loc.col, str);
     found:
       arrfree(str);
       break;
@@ -316,8 +311,7 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
         break;
       }
 
-      awsm_fatalf("tok: encountered unexpected token (file %s, line %zu, col "
-                  "%zu):\n\t%c",
+      awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t%c",
                   loc.file, loc.line, loc.col, ch);
     }
 

@@ -20,7 +20,7 @@ void awsm_args_help(char * prog) {
   puts("  -H --help");
   puts("      print this message and exit");
   puts("  -d --debug");
-  puts("      enable entering a debug console at BRK points");
+  puts("      enable entering a debug console at breakpoints");
   puts("  -f --file <path>");
   puts("      make a file available to the program");
   puts("  -e --entry <ident>");

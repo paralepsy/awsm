@@ -10,6 +10,7 @@
 #include "stb_ds.h"
 
 typedef enum awsm_tok_type {
+  AWSM_TOK_EOF,
   AWSM_TOK_DATA,
   AWSM_TOK_CODE,
   AWSM_TOK_INSN,
