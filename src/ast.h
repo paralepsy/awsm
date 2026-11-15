@@ -15,10 +15,14 @@ typedef enum awsm_ast_insn_type {
 
 typedef struct awsm_ast_insn_info {
   awsm_ast_insn_type type;
+  bool codordat;
   union {
     uint16_t imm;
     awsm_insn_reg reg;
-    char * lab;
+    struct {
+      char * buf;
+      bool code;
+    } lab;
   } i;
 } awsm_ast_insn_info;
 

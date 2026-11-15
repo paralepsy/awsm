@@ -16,10 +16,6 @@ int main(int argc, char ** argv) {
   printf("  debug  = %s,\n", args.debug ? "true" : "false");
   printf("  inputs = %s,\n", args.inputs ? "[...]" : "[]");
   printf("  files  = %s,\n", args.files ? "[...]" : "[]");
-  printf("  entry  = %s,\n", args.entry);
-  printf("  sram   = %u,\n", args.sram);
-  printf("  width  = %u,\n", args.width);
-  printf("  height = %u,\n", args.height);
   puts("}");
 
   if (!args.inputs)
@@ -53,7 +49,9 @@ int main(int argc, char ** argv) {
         else if (ast.code[i].insn[j].info[k].type == AWSM_AST_INSN_REG)
           printf("r%d", ast.code[i].insn[j].info[k].i.reg);
         else
-          printf("%s", ast.code[i].insn[j].info[k].i.lab);
+          printf("%s%s",
+                 ast.code[i].insn[j].info[k].i.lab.code ? "code." : "data.",
+                 ast.code[i].insn[j].info[k].i.lab.buf);
       }
       printf(";\n");
     }

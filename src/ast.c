@@ -89,9 +89,18 @@ awsm_ast awsm_ast_ify(awsm_tok * toks) {
           } else if (tok.type == AWSM_TOK_REG) {
             arrput(insn.info, ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
                                                     .i.reg = tok.data.reg}));
-          } else if (tok.type == AWSM_TOK_IDENT) {
-            arrput(insn.info, ((awsm_ast_insn_info){.type = AWSM_AST_INSN_LAB,
-                                                    .i.lab = tok.data.str}));
+          } else if (tok.type == AWSM_TOK_CODE || tok.type == AWSM_TOK_DATA) {
+            bool is_code = (tok.type == AWSM_TOK_CODE);
+            awsm_ast_expect(toks, &i,
+                            (awsm_tok){.type = AWSM_TOK_DOT, .capt = "."});
+            awsm_tok ident = awsm_ast_expect(
+                toks, &i,
+                (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
+
+            arrput(insn.info,
+                   ((awsm_ast_insn_info){
+                       .type = AWSM_AST_INSN_LAB,
+                       .i.lab = {.buf = ident.data.str, .code = is_code}}));
           } else {
             awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
                         "register || label\n\tgot:\n\t%s",

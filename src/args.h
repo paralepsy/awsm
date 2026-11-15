@@ -17,9 +17,6 @@ typedef struct awsm_file {
 typedef struct awsm_args {
   awsm_file * inputs;
   awsm_file * files;
-
-  uint16_t sram, width, height;
-  char * entry;
   bool debug;
 } awsm_args;
 
