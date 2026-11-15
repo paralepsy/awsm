@@ -1,11 +1,9 @@
 #include "args.h"
 
 #include <errno.h>
-#include <fcntl.h>
 #include <stdlib.h>
-#include <sys/stat.h>
+#include <string.h>
 
-#include "stb_ds.h"
 #include "util.h"
 
 void awsm_args_version(void) { puts("awsm " AWSM_VERSION); }
@@ -25,7 +23,7 @@ void awsm_args_help(char * prog) {
   puts("      make a file available to the program");
 }
 
-awsm_args awsm_args_parse(char ** argv) {
+awsm_args awsm_args_parse(char ** argv, Arena * arena) {
   char * prog = argv[0];
   if (!prog)
     awsm_fatal("args: encountered invalid argument vector");
@@ -35,16 +33,19 @@ awsm_args awsm_args_parse(char ** argv) {
   char * nxt = NULL;
 
   awsm_args args = {0};
-  arrput(args.files, ((awsm_file){.id = "/dev/stdin", .fp = stdin}));
-  arrput(args.files, ((awsm_file){.id = "/dev/stdout", .fp = stdout}));
-  arrput(args.files, ((awsm_file){.id = "/dev/stderr", .fp = stderr}));
+  arena_da_append(arena, &args.files,
+                  ((awsm_file){.id = "/dev/stdin", .fp = stdin}));
+  arena_da_append(arena, &args.files,
+                  ((awsm_file){.id = "/dev/stdout", .fp = stdout}));
+  arena_da_append(arena, &args.files,
+                  ((awsm_file){.id = "/dev/stderr", .fp = stderr}));
 
   while ((arg = *argv++) != NULL) {
     nxt = *argv;
-    if (!strcmp(arg, "-V") || !strcmp(arg, "--version")) {
+    if (!strcmp(arg, "-v") || !strcmp(arg, "--version")) {
       awsm_args_version();
       exit(EXIT_SUCCESS);
-    } else if (!strcmp(arg, "-H") || !strcmp(arg, "--help")) {
+    } else if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) {
       awsm_args_help(prog);
       exit(EXIT_SUCCESS);
     } else if (!strcmp(arg, "-d") || !strcmp(arg, "--debug")) {
@@ -56,20 +57,20 @@ awsm_args awsm_args_parse(char ** argv) {
       if (!file.fp)
         awsm_fatalf("args: could not open file:\n\t%s\n\t%s", nxt,
                     strerror(errno));
-      for (ptrdiff_t i = 0; i < arrlen(args.files); i++)
-        if (!strcmp(args.files[i].id, file.id))
+      for (size_t i = 0; i < args.files.count; i++)
+        if (!strcmp(args.files.items[i].id, file.id))
           awsm_fatalf("file\n\t%s\n\tis already open", file.id);
-      arrput(args.files, file);
+      arena_da_append(arena, &args.files, file);
       argv++;
     } else {
       awsm_file file = {.id = arg, .fp = fopen(arg, "r+")};
       if (!file.fp)
         awsm_fatalf("args: could not open input file:\n\t%s\n\t%s", file.id,
                     strerror(errno));
-      for (ptrdiff_t i = 0; i < arrlen(args.inputs); i++)
-        if (!strcmp(args.inputs[i].id, file.id))
+      for (size_t i = 0; i < args.inputs.count; i++)
+        if (!strcmp(args.inputs.items[i].id, file.id))
           awsm_fatalf("input file\n\t%s\n\tis already open", file.id);
-      arrput(args.inputs, file);
+      arena_da_append(arena, &args.inputs, file);
     }
   }
 

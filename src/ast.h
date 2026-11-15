@@ -6,6 +6,18 @@
 
 #include "insn.h"
 #include "tok.h"
+#include "util.h"
+
+typedef struct awsm_ast_data_info {
+  uint16_t num;
+  char * str;
+} awsm_ast_data_info;
+
+typedef struct awsm_ast_data {
+  char * name;
+  bool number;
+  awsm_ast_data_info info;
+} awsm_ast_data;
 
 typedef enum awsm_ast_insn_type {
   AWSM_AST_INSN_IMM,
@@ -26,37 +38,28 @@ typedef struct awsm_ast_insn_info {
   } i;
 } awsm_ast_insn_info;
 
+ARENA_STUB(awsm_ast_insn_infos, awsm_ast_insn_info)
+
 typedef struct awsm_ast_insn {
   awsm_insn_type insn;
-  awsm_ast_insn_info * info;
+  awsm_ast_insn_infos info;
 } awsm_ast_insn;
 
-typedef enum awsm_ast_data_type {
-  AWSM_AST_DATA_STRING,
-  AWSM_AST_DATA_NUMBER,
-} awsm_ast_data_type;
-
-typedef struct awsm_ast_data_info {
-  uint16_t num;
-  char * str;
-} awsm_ast_data_info;
-
-typedef struct awsm_ast_data {
-  char * name;
-  awsm_ast_data_type type;
-  awsm_ast_data_info info;
-} awsm_ast_data;
+ARENA_STUB(awsm_ast_insns, awsm_ast_insn)
 
 typedef struct awsm_ast_code {
   char * name;
-  awsm_ast_insn * insn;
+  awsm_ast_insns insn;
 } awsm_ast_code;
 
+ARENA_STUB(awsm_ast_codes, awsm_ast_code)
+ARENA_STUB(awsm_ast_datas, awsm_ast_data)
+
 typedef struct awsm_ast {
-  awsm_ast_data * data;
-  awsm_ast_code * code;
+  awsm_ast_datas data;
+  awsm_ast_codes code;
 } awsm_ast;
 
-awsm_ast awsm_ast_ify(awsm_tok * toks);
+awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena);
 
 #endif

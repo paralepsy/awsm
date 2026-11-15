@@ -1,7 +1,7 @@
 #!/bin/bash
 shopt -s globstar nullglob
 
-[[ -v "DEBUG" ]] && CFLAGS="${CFLAGS} -fsanitize=address,undefined -g -O1"
+[[ -v "DEBUG" ]] && CFLAGS="${CFLAGS} -fsanitize=address,undefined -g -O1 -DAWSM_DEBUG"
 [[ -v "SMALL" ]] && CFLAGS="${CFLAGS} -Os -s -Wl,--gc-sections"
 [[ -v "VFAST" ]] && CFLAGS="${CFLAGS} -O3"
 
@@ -40,14 +40,14 @@ for arg in "$@"; do
       ${FC} ${FFLAGS} **/*.c **/*.h
     ;;
     build|b)
-      if [[ ! -f src/stb_ds.h ]]; then
-        git clone https://github.com/nothings/stb.git /tmp/stb --depth=1
-        cp /tmp/stb/stb_ds.h src/stb_ds.h
-      fi
-
       if [[ ! -f src/clog.h ]]; then
         git clone https://codeberg.org/paralepsy/clog.git /tmp/clog --depth=1
         cp /tmp/clog/clog.h src/clog.h
+      fi
+
+      if [[ ! -f src/arena.h ]]; then
+        git clone https://github.com/tsoding/arena.git /tmp/arena --depth=1
+        cp /tmp/arena/arena.h src/arena.h
       fi
 
       ${CC} ${CFLAGS} **/*.c -o "${TARGET}"

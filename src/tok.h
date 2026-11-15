@@ -7,7 +7,7 @@
 
 #include "args.h"
 #include "insn.h"
-#include "stb_ds.h"
+#include "util.h"
 
 typedef enum awsm_tok_type {
   AWSM_TOK_EOF,
@@ -45,6 +45,9 @@ typedef struct awsm_tok {
   awsm_tok_location loc;
 } awsm_tok;
 
-void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks);
+ARENA_STUB(awsm_toks, awsm_tok)
+
+void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
+                  Arena * tok_arena, Arena * str_arena, Arena * tmp_arena);
 
 #endif

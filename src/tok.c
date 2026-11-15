@@ -7,9 +7,10 @@
 #include "util.h"
 
 static awsm_tok_location awsm_prevloc;
-static char * awsm_captbuf;
+static chars awsm_captbuf;
 
-static int awsm_tok_next(FILE * fp, awsm_tok_location * loc) {
+static int awsm_tok_next(FILE * fp, awsm_tok_location * loc,
+                         Arena * capt_arena) {
   awsm_prevloc = *loc;
   int ch = fgetc(fp);
   if (ch == '\n') {
@@ -17,7 +18,7 @@ static int awsm_tok_next(FILE * fp, awsm_tok_location * loc) {
     loc->col = 1;
   } else if (ch != EOF) {
     loc->col++;
-    arrput(awsm_captbuf, ch);
+    arena_da_append(capt_arena, &awsm_captbuf, (char)ch);
   }
   return ch;
 }
@@ -25,17 +26,18 @@ static int awsm_tok_next(FILE * fp, awsm_tok_location * loc) {
 static void awsm_tok_back(FILE * fp, int ch, awsm_tok_location * loc) {
   if (ch != EOF) {
     ungetc(ch, fp);
-    arrpop(awsm_captbuf);
+    awsm_captbuf.count--;
     *loc = awsm_prevloc;
   }
 }
 
-char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
+chars awsm_tok_string(FILE * fp, awsm_tok_location * loc, Arena * str_arena,
+                      Arena * capt_arena) {
   int ch = EOF;
-  char * str = NULL;
+  chars str = {0};
   bool in_escape = false;
 
-  while ((ch = awsm_tok_next(fp, loc))) {
+  while ((ch = awsm_tok_next(fp, loc, capt_arena))) {
     if (ch == EOF) {
       awsm_fatalf("tok[%s:%zu:%zu]: file ended before closing \" was found\n\t",
                   loc->file, loc->line, loc->col);
@@ -49,40 +51,40 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
       in_escape = false;
       switch (ch) {
       case '\\':
-        arrput(str, '\\');
+        arena_da_append(str_arena, &str, '\\');
         continue;
       case '\'':
-        arrput(str, '\'');
+        arena_da_append(str_arena, &str, '\'');
         continue;
       case '"':
-        arrput(str, '\"');
+        arena_da_append(str_arena, &str, '\"');
         continue;
       case '?':
-        arrput(str, '\?');
+        arena_da_append(str_arena, &str, '\?');
         continue;
       case '0':
-        arrput(str, '\0');
+        arena_da_append(str_arena, &str, '\0');
         continue;
       case 'n':
-        arrput(str, '\n');
+        arena_da_append(str_arena, &str, '\n');
         continue;
       case 't':
-        arrput(str, '\t');
+        arena_da_append(str_arena, &str, '\t');
         continue;
       case 'a':
-        arrput(str, '\a');
+        arena_da_append(str_arena, &str, '\a');
         continue;
       case 'b':
-        arrput(str, '\b');
+        arena_da_append(str_arena, &str, '\b');
         continue;
       case 'f':
-        arrput(str, '\f');
+        arena_da_append(str_arena, &str, '\f');
         continue;
       case 'r':
-        arrput(str, '\r');
+        arena_da_append(str_arena, &str, '\r');
         continue;
       case 'v':
-        arrput(str, '\v');
+        arena_da_append(str_arena, &str, '\v');
         continue;
       default:
         awsm_fatalf(
@@ -94,41 +96,41 @@ char * awsm_tok_string(FILE * fp, awsm_tok_location * loc) {
     if (ch == '\\')
       in_escape = true;
     else
-      arrput(str, ch);
+      arena_da_append(str_arena, &str, (char)ch);
   }
 
+  arena_da_append(str_arena, &str, '\0');
   return str;
 }
 
-void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
+void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
+                  Arena * tok_arena, Arena * str_arena, Arena * tmp_arena) {
   int ch = EOF;
-  awsm_file file = args.inputs[idx];
+  awsm_file file = args.inputs.items[idx];
   awsm_tok_location loc = {file.id, 1, 1};
 
-  while ((ch = awsm_tok_next(file.fp, &loc)) != EOF) {
+  while ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF) {
     awsm_tok tok = {0};
     awsm_tok_location sloc = loc;
     sloc.col--;
 
     switch (ch) {
     case '#':
-      if ((ch = awsm_tok_next(file.fp, &loc)) != EOF && ch != '"')
+      if ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF && ch != '"')
         awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t%c",
                     loc.file, loc.line, loc.col, ch);
 
       tok.type = AWSM_TOK_NUMBER;
-      char * str = awsm_tok_string(file.fp, &loc);
-      arrput(str, '\0');
-      for (ptrdiff_t j = 0; j < arrlen(args.files); j++) {
-        if (!strcmp(args.files[j].id, str)) {
+      chars str = awsm_tok_string(file.fp, &loc, tmp_arena, str_arena);
+      for (size_t j = 0; j < args.files.count; j++) {
+        if (!strcmp(args.files.items[j].id, str.items)) {
           tok.data.num = j;
           goto found;
         }
       }
       awsm_fatalf("tok[%s:%zu:%zu]: could not find referenced file:\n\t%s",
-                  loc.file, loc.line, loc.col, str);
+                  loc.file, loc.line, loc.col, str.items);
     found:
-      arrfree(str);
       break;
     case '{':
       tok.type = AWSM_TOK_LBRACE;
@@ -150,138 +152,138 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
       break;
     case '"':
       tok.type = AWSM_TOK_STRING;
-      tok.data.str = awsm_tok_string(file.fp, &loc);
+      tok.data.str = awsm_tok_string(file.fp, &loc, str_arena, str_arena).items;
       break;
     default:
       if (isspace(ch)) {
-        arrsetlen(awsm_captbuf, 0);
+        awsm_captbuf.count = 0;
         continue;
       }
 
       if (isalpha(ch) || ch == '_') {
-        char * str = NULL;
-        arrput(str, ch);
+        chars str = {0};
+        arena_da_append(tmp_arena, &str, (char)ch);
 
-        while ((ch = awsm_tok_next(file.fp, &loc)) != EOF &&
+        while ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF &&
                (isalnum(ch) || ch == '_'))
-          arrput(str, ch);
+          arena_da_append(tmp_arena, &str, (char)ch);
 
-        arrput(str, '\0');
+        arena_da_append(tmp_arena, &str, '\0');
         awsm_tok_back(file.fp, ch, &loc);
 
-        if (!strcmp(str, "code")) {
+        if (!strcmp(str.items, "code")) {
           tok.type = AWSM_TOK_CODE;
-        } else if (!strcmp(str, "data")) {
+        } else if (!strcmp(str.items, "data")) {
           tok.type = AWSM_TOK_DATA;
-        } else if (!strcmp(str, "r0")) {
+        } else if (!strcmp(str.items, "r0")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R0;
-        } else if (!strcmp(str, "r1")) {
+        } else if (!strcmp(str.items, "r1")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R1;
-        } else if (!strcmp(str, "r2")) {
+        } else if (!strcmp(str.items, "r2")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R2;
-        } else if (!strcmp(str, "r3")) {
+        } else if (!strcmp(str.items, "r3")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R3;
-        } else if (!strcmp(str, "r4")) {
+        } else if (!strcmp(str.items, "r4")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R4;
-        } else if (!strcmp(str, "r5")) {
+        } else if (!strcmp(str.items, "r5")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R5;
-        } else if (!strcmp(str, "r6")) {
+        } else if (!strcmp(str.items, "r6")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R6;
-        } else if (!strcmp(str, "r7")) {
+        } else if (!strcmp(str.items, "r7")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R7;
-        } else if (!strcmp(str, "r8")) {
+        } else if (!strcmp(str.items, "r8")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R8;
-        } else if (!strcmp(str, "r9")) {
+        } else if (!strcmp(str.items, "r9")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R9;
-        } else if (!strcmp(str, "r10")) {
+        } else if (!strcmp(str.items, "r10")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R10;
-        } else if (!strcmp(str, "r11")) {
+        } else if (!strcmp(str.items, "r11")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R11;
-        } else if (!strcmp(str, "r12")) {
+        } else if (!strcmp(str.items, "r12")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R12;
-        } else if (!strcmp(str, "r13")) {
+        } else if (!strcmp(str.items, "r13")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R13;
-        } else if (!strcmp(str, "r14")) {
+        } else if (!strcmp(str.items, "r14")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R14;
-        } else if (!strcmp(str, "r15")) {
+        } else if (!strcmp(str.items, "r15")) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R15;
-        } else if (!strcmp(str, "mov")) {
+        } else if (!strcmp(str.items, "mov")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_MOV;
-        } else if (!strcmp(str, "lod")) {
+        } else if (!strcmp(str.items, "lod")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_LOD;
-        } else if (!strcmp(str, "str")) {
+        } else if (!strcmp(str.items, "str")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_STR;
-        } else if (!strcmp(str, "add")) {
+        } else if (!strcmp(str.items, "add")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_ADD;
-        } else if (!strcmp(str, "sub")) {
+        } else if (!strcmp(str.items, "sub")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_SUB;
-        } else if (!strcmp(str, "mul")) {
+        } else if (!strcmp(str.items, "mul")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_MUL;
-        } else if (!strcmp(str, "div")) {
+        } else if (!strcmp(str.items, "div")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_DIV;
-        } else if (!strcmp(str, "shf")) {
+        } else if (!strcmp(str.items, "shf")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_SHF;
-        } else if (!strcmp(str, "and")) {
+        } else if (!strcmp(str.items, "and")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_AND;
-        } else if (!strcmp(str, "orr")) {
+        } else if (!strcmp(str.items, "orr")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_ORR;
-        } else if (!strcmp(str, "xor")) {
+        } else if (!strcmp(str.items, "xor")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_XOR;
-        } else if (!strcmp(str, "eqq")) {
+        } else if (!strcmp(str.items, "eqq")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_EQQ;
-        } else if (!strcmp(str, "ltu")) {
+        } else if (!strcmp(str.items, "ltu")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_LTU;
-        } else if (!strcmp(str, "lts")) {
+        } else if (!strcmp(str.items, "lts")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_LTS;
-        } else if (!strcmp(str, "jiz")) {
+        } else if (!strcmp(str.items, "jiz")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_JIZ;
-        } else if (!strcmp(str, "jnz")) {
+        } else if (!strcmp(str.items, "jnz")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_JNZ;
-        } else if (!strcmp(str, "psh")) {
+        } else if (!strcmp(str.items, "psh")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_PSH;
-        } else if (!strcmp(str, "pop")) {
+        } else if (!strcmp(str.items, "pop")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_POP;
-        } else if (!strcmp(str, "int")) {
+        } else if (!strcmp(str.items, "int")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_INT;
-        } else if (!strcmp(str, "cll")) {
+        } else if (!strcmp(str.items, "cll")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_CLL;
-        } else if (!strcmp(str, "ret")) {
+        } else if (!strcmp(str.items, "ret")) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_RET;
         } else {
@@ -289,17 +291,16 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
         }
 
         if (tok.type == AWSM_TOK_IDENT) {
-          tok.data.str = str;
+          tok.data.str = arena_strdup(str_arena, str.items);
           break;
         }
 
-        arrfree(str);
         break;
       }
 
       else if (isdigit(ch)) {
         tok.data.num = ch - '0';
-        while ((ch = awsm_tok_next(file.fp, &loc)) != EOF) {
+        while ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF) {
           if (isdigit(ch))
             tok.data.num = (tok.data.num * 10) + (ch - '0');
           else {
@@ -310,17 +311,13 @@ void awsm_tok_ify(awsm_args args, ptrdiff_t idx, awsm_tok ** toks) {
         tok.type = AWSM_TOK_NUMBER;
         break;
       }
-
       awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t%c",
                   loc.file, loc.line, loc.col, ch);
     }
-
-    arrput(awsm_captbuf, '\0');
+    arena_da_append(str_arena, &awsm_captbuf, '\0');
     tok.loc = sloc;
-    tok.capt = awsm_captbuf;
-    awsm_captbuf = NULL;
-    arrput(*toks, tok);
+    tok.capt = awsm_captbuf.items;
+    awsm_captbuf = (chars){0};
+    arena_da_append(tok_arena, toks, tok);
   }
-
-  arrfree(awsm_captbuf);
 }

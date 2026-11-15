@@ -1,7 +1,16 @@
 #ifndef AWSM_UTIL_H
 #define AWSM_UTIL_H
 
-#include "clog.h" // IWYU pragma: export
+#include "arena.h" // IWYU pragma: export
+#include "clog.h"  // IWYU pragma: export
+
+#define ARENA_STUB(S, T)                                                       \
+  typedef struct S {                                                           \
+    T * items;                                                                 \
+    size_t count, capacity;                                                    \
+  } S;
+
+ARENA_STUB(chars, char)
 
 #define awsm_fatal(format)                                                     \
   do {                                                                         \
