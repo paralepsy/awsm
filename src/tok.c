@@ -116,6 +116,12 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
 
     switch (ch) {
     case '#':
+      while ((ch = awsm_tok_next(file.fp, &loc, tmp_arena)) != EOF &&
+             ch != '\n')
+        ;
+      awsm_captbuf.count = 0;
+      continue;
+    case '@':
       if ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF && ch != '"')
         awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t%c",
                     loc.file, loc.line, loc.col, ch);
