@@ -12,12 +12,12 @@ typedef enum awsm_insn_reg {
   AWSM_INSN_R7,
   AWSM_INSN_R8,
   AWSM_INSN_R9,
-  AWSM_INSN_R10,
-  AWSM_INSN_R11,
-  AWSM_INSN_R12,
-  AWSM_INSN_R13,
-  AWSM_INSN_R14,
-  AWSM_INSN_R15,
+  AWSM_INSN_RA,
+  AWSM_INSN_RB,
+  AWSM_INSN_RC,
+  AWSM_INSN_RD,
+  AWSM_INSN_RE,
+  AWSM_INSN_RF,
 } awsm_insn_reg;
 
 typedef enum awsm_insn_type {
