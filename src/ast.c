@@ -1,7 +1,16 @@
 #include "ast.h"
 
+#include <string.h>
+
 #include "tok.h"
 #include "util.h"
+
+static inline uint64_t awsm_ast_fnv1a64(const char * s) {
+  uint64_t h = 0xcbf29ce484222325ULL;
+  while (*s)
+    h = (h ^ (uint8_t)*s++) * 0x100000001b3ULL;
+  return h;
+}
 
 static inline bool awsm_ast_at_eof(awsm_tok * toks, size_t i) {
   return toks[i].type == AWSM_TOK_EOF;
@@ -39,12 +48,21 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
     case AWSM_TOK_DATA:
       awsm_ast_expect(toks.items, &i,
                       (awsm_tok){.type = AWSM_TOK_DOT, .capt = "."});
-      awsm_ast_data data = {
-          .name = awsm_ast_expect(
-                      toks.items, &i,
-                      (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"})
-                      .data.str,
-      };
+
+      tok = awsm_ast_expect(
+          toks.items, &i,
+          (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
+
+      awsm_ast_data data = {.name = tok.data.str,
+                            .hash = awsm_ast_fnv1a64(tok.data.str)};
+
+      for (size_t j = 0; j < ast.data.count; j++) {
+        awsm_ast_data other = ast.data.items[j];
+        if (other.hash == data.hash && !strcmp(other.name, data.name))
+          awsm_fatalf("ast[%s:%zu:%zu]: data item already exists:\n\t%s",
+                      tok.loc.file, tok.loc.line, tok.loc.col, data.name);
+      }
+
       awsm_ast_expect(toks.items, &i,
                       (awsm_tok){.type = AWSM_TOK_EQ, .capt = "="});
 
@@ -66,11 +84,21 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
     case AWSM_TOK_CODE:
       awsm_ast_expect(toks.items, &i,
                       (awsm_tok){.type = AWSM_TOK_DOT, .capt = "."});
-      awsm_ast_code code = {
-          .name = awsm_ast_expect(
-                      toks.items, &i,
-                      (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"})
-                      .data.str};
+
+      tok = awsm_ast_expect(
+          toks.items, &i,
+          (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
+
+      awsm_ast_code code = {.name = tok.data.str,
+                            .hash = awsm_ast_fnv1a64(tok.data.str)};
+
+      for (size_t j = 0; j < ast.code.count; j++) {
+        awsm_ast_code other = ast.code.items[j];
+        if (other.hash == code.hash && !strcmp(other.name, code.name))
+          awsm_fatalf("ast[%s:%zu:%zu]: code item already exists:\n\t%s",
+                      tok.loc.file, tok.loc.line, tok.loc.col, code.name);
+      }
+
       awsm_ast_expect(toks.items, &i,
                       (awsm_tok){.type = AWSM_TOK_LBRACE, .capt = "{"});
 

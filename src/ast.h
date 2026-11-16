@@ -15,6 +15,7 @@ typedef struct awsm_ast_data_info {
 
 typedef struct awsm_ast_data {
   char * name;
+  uint64_t hash;
   bool number;
   awsm_ast_data_info info;
 } awsm_ast_data;
@@ -49,6 +50,7 @@ ARENA_STUB(awsm_ast_insns, awsm_ast_insn)
 
 typedef struct awsm_ast_code {
   char * name;
+  uint64_t hash;
   awsm_ast_insns insn;
 } awsm_ast_code;
 
