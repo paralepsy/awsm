@@ -59,7 +59,7 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
                     strerror(errno));
       for (size_t i = 0; i < args.files.count; i++)
         if (!strcmp(args.files.items[i].id, file.id))
-          awsm_fatalf("file\n\t%s\n\tis already open", file.id);
+          awsm_fatalf("args: file\n\t%s\n\tis already open", file.id);
       arena_da_append(arena, &args.files, file);
       argv++;
     } else {
@@ -69,10 +69,13 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
                     strerror(errno));
       for (size_t i = 0; i < args.inputs.count; i++)
         if (!strcmp(args.inputs.items[i].id, file.id))
-          awsm_fatalf("input file\n\t%s\n\tis already open", file.id);
+          awsm_fatalf("args: input file\n\t%s\n\tis already open", file.id);
       arena_da_append(arena, &args.inputs, file);
     }
   }
+
+  if (!args.inputs.items)
+    awsm_fatal("args: no input files were provided");
 
   return args;
 }
