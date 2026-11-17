@@ -99,7 +99,6 @@ chars awsm_tok_string(FILE * fp, awsm_tok_location * loc, Arena * str_arena,
       arena_da_append(str_arena, &str, (char)ch);
   }
 
-  arena_da_append(str_arena, &str, '\0');
   return str;
 }
 
@@ -158,7 +157,7 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
       break;
     case '"':
       tok.type = AWSM_TOK_STRING;
-      tok.data.str = awsm_tok_string(file.fp, &loc, str_arena, str_arena).items;
+      tok.data.str = awsm_tok_string(file.fp, &loc, str_arena, str_arena);
       break;
     default:
       if (isspace(ch)) {
@@ -297,7 +296,12 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
         }
 
         if (tok.type == AWSM_TOK_IDENT) {
-          tok.data.str = arena_strdup(str_arena, str.items);
+          tok.data.str = (chars){
+              .items = arena_memdup(str_arena, str.items,
+                                    str.count * sizeof(*str.items)),
+              .count = str.count,
+              .capacity = str.count,
+          };
           break;
         }
 

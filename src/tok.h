@@ -35,7 +35,7 @@ typedef union awsm_tok_data {
   awsm_insn_type insn;
   awsm_insn_reg reg;
   uint16_t num;
-  char * str;
+  chars str;
 } awsm_tok_data;
 
 typedef struct awsm_tok {

@@ -8,13 +8,13 @@
 #include "tok.h"
 #include "util.h"
 
-typedef struct awsm_ast_data_info {
+typedef union awsm_ast_data_info {
   uint16_t num;
-  char * str;
+  chars str;
 } awsm_ast_data_info;
 
 typedef struct awsm_ast_data {
-  char * name;
+  chars name;
   uint64_t hash;
   bool number;
   awsm_ast_data_info info;
@@ -32,7 +32,7 @@ typedef struct awsm_ast_insn_info {
     uint16_t imm;
     awsm_insn_reg reg;
     struct {
-      char * buf;
+      chars buf;
       bool code;
     } lab;
   } i;
@@ -48,7 +48,7 @@ typedef struct awsm_ast_insn {
 ARENA_STUB(awsm_ast_insns, awsm_ast_insn)
 
 typedef struct awsm_ast_code {
-  char * name;
+  chars name;
   uint64_t hash;
   awsm_ast_insns insn;
 } awsm_ast_code;

@@ -33,39 +33,103 @@ int main(int argc, char ** argv) {
   awsm_ast ast = awsm_ast_ify(toks, &tmp);
   arena_free(&tok);
 
-  for (size_t i = 0; i < ast.data.count; i++) {
-    if (ast.data.items[i].number)
-      printf("data.%s = %" PRIu16 "\n", ast.data.items[i].name,
-             ast.data.items[i].info.num);
-    else
-      printf("data.%s = \"%s\"\n", ast.data.items[i].name,
-             ast.data.items[i].info.str);
+  static const char * const awsm_reg_names[] = {
+      [AWSM_INSN_R0] = "r0", [AWSM_INSN_R1] = "r1", [AWSM_INSN_R2] = "r2",
+      [AWSM_INSN_R3] = "r3", [AWSM_INSN_R4] = "r4", [AWSM_INSN_R5] = "r5",
+      [AWSM_INSN_R6] = "r6", [AWSM_INSN_R7] = "r7", [AWSM_INSN_R8] = "r8",
+      [AWSM_INSN_R9] = "r9", [AWSM_INSN_RA] = "ra", [AWSM_INSN_RB] = "rb",
+      [AWSM_INSN_RC] = "rc", [AWSM_INSN_RD] = "rd", [AWSM_INSN_RE] = "re",
+      [AWSM_INSN_RF] = "rf",
+  };
+  static const char * const awsm_insn_names[] = {
+      [AWSM_INSN_MOV] = "mov", [AWSM_INSN_LOD] = "lod", [AWSM_INSN_STR] = "str",
+      [AWSM_INSN_ADD] = "add", [AWSM_INSN_SUB] = "sub", [AWSM_INSN_MUL] = "mul",
+      [AWSM_INSN_DIV] = "div", [AWSM_INSN_SHF] = "shf", [AWSM_INSN_AND] = "and",
+      [AWSM_INSN_ORR] = "orr", [AWSM_INSN_XOR] = "xor", [AWSM_INSN_EQQ] = "eqq",
+      [AWSM_INSN_LTU] = "ltu", [AWSM_INSN_LTS] = "lts", [AWSM_INSN_JIZ] = "jiz",
+      [AWSM_INSN_JNZ] = "jnz", [AWSM_INSN_PSH] = "psh", [AWSM_INSN_POP] = "pop",
+      [AWSM_INSN_INT] = "int", [AWSM_INSN_CLL] = "cll", [AWSM_INSN_RET] = "ret",
+  };
+
+  for (size_t i = 0; i < ast.data.count; ++i) {
+    awsm_ast_data d = ast.data.items[i];
+    printf("data.%.*s = ", (int)d.name.count, d.name.items);
+    if (d.number) {
+      printf("%u;\n", d.info.num);
+    } else {
+      printf("\"");
+      for (size_t c = 0; c < d.info.str.count; ++c) {
+        unsigned char ch = (unsigned char)d.info.str.items[c];
+        switch (ch) {
+        case '\n':
+          printf("\\n");
+          break;
+        case '\r':
+          printf("\\r");
+          break;
+        case '\t':
+          printf("\\t");
+          break;
+        case '\0':
+          printf("\\0");
+          break;
+        case '\\':
+          printf("\\\\");
+          break;
+        case '"':
+          printf("\\\"");
+          break;
+        default:
+          if (ch >= 32 && ch < 127)
+            printf("%c", ch);
+          else
+            printf("\\x%02x", ch);
+          break;
+        }
+      }
+      printf("\";\n");
+    }
   }
 
-  for (size_t i = 0; i < ast.code.count; i++) {
-    printf("code.%s {\n", ast.code.items[i].name);
-    for (size_t j = 0; j < ast.code.items[i].insn.count; j++) {
-      printf("  [%d] ", ast.code.items[i].insn.items[j].insn);
-      for (size_t k = 0; k < ast.code.items[i].insn.items[j].info.count; k++) {
-        if (k > 0)
-          printf(", ");
-        if (ast.code.items[i].insn.items[j].info.items[k].type ==
-            AWSM_AST_INSN_IMM)
-          printf("0x%04" PRIX16,
-                 ast.code.items[i].insn.items[j].info.items[k].i.imm);
-        else if (ast.code.items[i].insn.items[j].info.items[k].type ==
-                 AWSM_AST_INSN_REG)
-          printf("r%d", ast.code.items[i].insn.items[j].info.items[k].i.reg);
-        else
-          printf("%s%s",
-                 ast.code.items[i].insn.items[j].info.items[k].i.lab.code
-                     ? "code."
-                     : "data.",
-                 ast.code.items[i].insn.items[j].info.items[k].i.lab.buf);
+  if (ast.data.count > 0 && ast.code.count > 0) {
+    printf("\n");
+  }
+
+  for (size_t i = 0; i < ast.code.count; ++i) {
+    awsm_ast_code c = ast.code.items[i];
+    printf("code.%.*s {\n", (int)c.name.count, c.name.items);
+    for (size_t j = 0; j < c.insn.count; ++j) {
+      awsm_ast_insn ins = c.insn.items[j];
+      const char * mnem = (ins.insn >= 0 && ins.insn <= AWSM_INSN_RET)
+                              ? awsm_insn_names[ins.insn]
+                              : "???";
+      printf("  %s", mnem);
+      for (size_t k = 0; k < ins.info.count; ++k) {
+        printf(k == 0 ? " " : ", ");
+        awsm_ast_insn_info op = ins.info.items[k];
+        switch (op.type) {
+        case AWSM_AST_INSN_IMM:
+          printf("%u", op.i.imm);
+          break;
+        case AWSM_AST_INSN_REG: {
+          const char * rname = (op.i.reg >= 0 && op.i.reg <= AWSM_INSN_RF)
+                                   ? awsm_reg_names[op.i.reg]
+                                   : "r?";
+          printf("%s", rname);
+          break;
+        }
+        case AWSM_AST_INSN_LAB:
+          printf("%s.%.*s", op.i.lab.code ? "code" : "data",
+                 (int)op.i.lab.buf.count, op.i.lab.buf.items);
+          break;
+        }
       }
       printf(";\n");
     }
     printf("}\n");
+    if (i + 1 < ast.code.count) {
+      printf("\n");
+    }
   }
 
 #ifdef AWSM_DEBUG
