@@ -4,13 +4,13 @@
 #include "arena.h" // IWYU pragma: export
 #include "clog.h"  // IWYU pragma: export
 
-#define ARENA_STUB(S, T)                                                       \
-  typedef struct S {                                                           \
+#define ARENA_STUB(T)                                                          \
+  typedef struct T##s {                                                        \
     T * items;                                                                 \
     size_t count, capacity;                                                    \
-  } S;
+  } T##s;
 
-ARENA_STUB(chars, char)
+ARENA_STUB(char)
 
 #define awsm_fatal(format)                                                     \
   do {                                                                         \

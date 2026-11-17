@@ -45,7 +45,7 @@ typedef struct awsm_tok {
   awsm_tok_location loc;
 } awsm_tok;
 
-ARENA_STUB(awsm_toks, awsm_tok)
+ARENA_STUB(awsm_tok)
 
 void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                   Arena * tok_arena, Arena * str_arena, Arena * tmp_arena);

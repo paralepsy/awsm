@@ -1,6 +1,7 @@
 #ifndef AWSM_AST_H
 #define AWSM_AST_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -38,14 +39,14 @@ typedef struct awsm_ast_insn_info {
   } i;
 } awsm_ast_insn_info;
 
-ARENA_STUB(awsm_ast_insn_infos, awsm_ast_insn_info)
+ARENA_STUB(awsm_ast_insn_info)
 
 typedef struct awsm_ast_insn {
   awsm_insn_type insn;
   awsm_ast_insn_infos info;
 } awsm_ast_insn;
 
-ARENA_STUB(awsm_ast_insns, awsm_ast_insn)
+ARENA_STUB(awsm_ast_insn)
 
 typedef struct awsm_ast_code {
   chars name;
@@ -53,8 +54,8 @@ typedef struct awsm_ast_code {
   awsm_ast_insns insn;
 } awsm_ast_code;
 
-ARENA_STUB(awsm_ast_codes, awsm_ast_code)
-ARENA_STUB(awsm_ast_datas, awsm_ast_data)
+ARENA_STUB(awsm_ast_code)
+ARENA_STUB(awsm_ast_data)
 
 typedef struct awsm_ast {
   awsm_ast_datas data;

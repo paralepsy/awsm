@@ -16,7 +16,7 @@ typedef struct awsm_file {
   FILE * fp;
 } awsm_file;
 
-ARENA_STUB(awsm_files, awsm_file)
+ARENA_STUB(awsm_file)
 
 typedef struct awsm_args {
   awsm_files inputs;
