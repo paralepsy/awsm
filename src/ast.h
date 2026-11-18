@@ -9,6 +9,9 @@
 #include "tok.h"
 #include "util.h"
 
+#define AWSM_AST_INSN_ANY                                                      \
+  (AWSM_AST_INSN_IMM | AWSM_AST_INSN_REG | AWSM_AST_INSN_LAB)
+
 typedef union awsm_ast_data_info {
   uint16_t num;
   chars str;
@@ -22,9 +25,9 @@ typedef struct awsm_ast_data {
 } awsm_ast_data;
 
 typedef enum awsm_ast_insn_type {
-  AWSM_AST_INSN_IMM,
-  AWSM_AST_INSN_REG,
-  AWSM_AST_INSN_LAB,
+  AWSM_AST_INSN_IMM = 1 << 0,
+  AWSM_AST_INSN_REG = 1 << 1,
+  AWSM_AST_INSN_LAB = 1 << 2,
 } awsm_ast_insn_type;
 
 typedef struct awsm_ast_insn_info {
@@ -35,6 +38,7 @@ typedef struct awsm_ast_insn_info {
     struct {
       chars buf;
       bool code;
+      uint64_t hash;
     } lab;
   } i;
 } awsm_ast_insn_info;

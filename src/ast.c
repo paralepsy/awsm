@@ -5,14 +5,6 @@
 #include "tok.h"
 #include "util.h"
 
-static inline uint64_t awsm_ast_fnv1a64(chars s) {
-  uint64_t h = 0xcbf29ce484222325ULL;
-  for (size_t i = 0; i < s.count; ++i) {
-    h = (h ^ (uint8_t)s.items[i]) * 0x100000001b3ULL;
-  }
-  return h;
-}
-
 static inline bool awsm_ast_at_eof(awsm_tok * toks, size_t i) {
   return toks[i].type == AWSM_TOK_EOF;
 }
@@ -55,7 +47,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
           (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
 
       awsm_ast_data data = {.name = tok.data.str,
-                            .hash = awsm_ast_fnv1a64(tok.data.str)};
+                            .hash = awsm_fnv1a64(tok.data.str)};
 
       for (size_t j = 0; j < ast.data.count; j++) {
         awsm_ast_data other = ast.data.items[j];
@@ -94,7 +86,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
           (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
 
       awsm_ast_code code = {.name = tok.data.str,
-                            .hash = awsm_ast_fnv1a64(tok.data.str)};
+                            .hash = awsm_fnv1a64(tok.data.str)};
 
       for (size_t j = 0; j < ast.code.count; j++) {
         awsm_ast_code other = ast.code.items[j];
@@ -145,7 +137,9 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
 
                 ((awsm_ast_insn_info){
                     .type = AWSM_AST_INSN_LAB,
-                    .i.lab = {.buf = ident.data.str, .code = is_code}}));
+                    .i.lab = {.buf = ident.data.str,
+                              .code = is_code,
+                              .hash = awsm_fnv1a64(ident.data.str)}}));
           } else {
             awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
                         "register || label\n\tgot:\n\t%s",

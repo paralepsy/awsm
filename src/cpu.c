@@ -1,0 +1,247 @@
+#include "cpu.h"
+
+#include "ast.h"
+#include "insn.h"
+#include "util.h"
+
+void awsm_cpu_lnk(awsm_cpu * cpu) {
+  for (uint16_t i = 0; i < cpu->ast.code.count; i++) {
+    awsm_ast_code code = cpu->ast.code.items[i];
+    arena_da_append(
+        cpu->arena, &cpu->syms,
+        ((awsm_cpu_sym){
+            .code = true, .addr = i, .hash = code.hash, .name = code.name}));
+  }
+
+  uint16_t a = 0;
+  for (uint16_t i = 0; i < cpu->ast.data.count; i++) {
+    awsm_ast_data data = cpu->ast.data.items[i];
+    uint16_t oa = a;
+
+    if (data.number) {
+      cpu->ram[a++] = data.info.num & 0xFF;
+      cpu->ram[a++] = (data.info.num >> 8) & 0xFF;
+    } else {
+      for (uint16_t j = 0; j < data.info.str.count; j++)
+        cpu->ram[a++] = data.info.str.items[j];
+    }
+
+    arena_da_append(
+        cpu->arena, &cpu->syms,
+        ((awsm_cpu_sym){.addr = oa, .name = data.name, .hash = data.hash}));
+  }
+}
+
+static inline uint16_t awsm_cpu_resolv(awsm_cpu * cpu, size_t count,
+                                       uint64_t hash, bool code) {
+  for (uint16_t i = 0; i < cpu->syms.count; i++) {
+    awsm_cpu_sym sym = cpu->syms.items[i];
+    if (sym.code == code && sym.name.count == count && sym.hash == hash)
+      return sym.addr;
+  }
+
+  awsm_fatal("cpu: resolv failed");
+}
+
+#define awsm_cpu_getcod(cpu, count, hash)                                      \
+  awsm_cpu_resolv((cpu), (count), (hash), true)
+#define awsm_cpu_getdat(cpu, count, hash)                                      \
+  awsm_cpu_resolv((cpu), (count), (hash), false)
+
+static inline void awsm_cpu__ensure(awsm_ast_insn insn, size_t n,
+                                    const awsm_ast_insn_type * t) {
+  if (insn.insn != AWSM_INSN_INT && insn.info.count != n)
+    awsm_fatalf("cpu: invalid operand count: expected %zu, got %zu", n,
+                insn.info.count);
+
+  for (size_t i = 0; i < n; i++) {
+    if ((insn.info.items[i].type & t[i]) == 0) {
+      awsm_fatalf("cpu: operand %zu: expected mask 0x%x, got 0x%x", i, t[i],
+                  insn.info.items[i].type);
+    }
+  }
+}
+
+#define awsm_cpu_ensure(insn, ...)                                             \
+  awsm_cpu__ensure((insn),                                                     \
+                   (sizeof((const awsm_ast_insn_type[]){0, __VA_ARGS__}) /     \
+                    sizeof(awsm_ast_insn_type)) -                              \
+                       1,                                                      \
+                   ((const awsm_ast_insn_type[]){0, __VA_ARGS__}) + 1)
+
+#define awsm_cpu_getval(cpu, info)                                             \
+  ((uint16_t)((info).type == AWSM_AST_INSN_IMM   ? (info).i.imm                \
+              : (info).type == AWSM_AST_INSN_REG ? (cpu)->reg[(info).i.reg]    \
+              : (info).type == AWSM_AST_INSN_LAB                               \
+                  ? ((info).i.lab.code                                         \
+                         ? awsm_cpu_getcod((cpu), (info).i.lab.buf.count,      \
+                                           (info).i.lab.hash)                  \
+                         : awsm_cpu_getdat((cpu), (info).i.lab.buf.count,      \
+                                           (info).i.lab.hash))                 \
+                  : (awsm_fatal("cpu: invariant reached"), (uint16_t)0)))
+
+#define awsm_cpu_getjmp(cpu, info)                                             \
+  ((uint16_t)((info).type == AWSM_AST_INSN_IMM   ? (info).i.imm                \
+              : (info).type == AWSM_AST_INSN_REG ? (cpu)->reg[(info).i.reg]    \
+              : (info).type == AWSM_AST_INSN_LAB && (info).i.lab.code          \
+                  ? awsm_cpu_getcod((cpu), (info).i.lab.buf.count,             \
+                                    (info).i.lab.hash)                         \
+                  : (awsm_fatal("cpu: invalid jump target"), (uint16_t)0)))
+
+void awsm_cpu_run(awsm_cpu * cpu) {
+  cpu->reg[AWSM_INSN_BP] =
+      awsm_cpu_getcod(cpu, sizeof("main"),
+                      awsm_fnv1a64((chars){.items = "main",
+                                           .count = sizeof("main"),
+                                           .capacity = sizeof("main")}));
+
+  while (true) {
+    awsm_ast_code code = cpu->ast.code.items[cpu->reg[AWSM_INSN_BP]];
+    if (cpu->reg[AWSM_INSN_IP] >= code.insn.count)
+      awsm_fatal("cpu: advanced too far without exit");
+
+    awsm_ast_insn insn = code.insn.items[cpu->reg[AWSM_INSN_IP]++];
+    awsm_ast_insn_info * args = insn.info.items;
+
+    switch (insn.insn) {
+    case AWSM_INSN_LOD:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] = cpu->ram[awsm_cpu_getval(cpu, args[1]) +
+                                         awsm_cpu_getval(cpu, args[2])];
+      break;
+    case AWSM_INSN_STR:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->ram[awsm_cpu_getval(cpu, args[0]) + awsm_cpu_getval(cpu, args[1])] =
+          awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_ADD:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) + awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_SUB:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) - awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_MUL:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) * awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_DIV:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_REG,
+                      AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY);
+      if (!awsm_cpu_getval(cpu, args[3]))
+        awsm_fatal("cpu: division by 0");
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[2]) / awsm_cpu_getval(cpu, args[3]);
+      cpu->reg[args[1].i.reg] =
+          awsm_cpu_getval(cpu, args[2]) % awsm_cpu_getval(cpu, args[3]);
+      break;
+    case AWSM_INSN_SHF:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      uint16_t src1 = awsm_cpu_getval(cpu, args[1]);
+      int16_t src2 = awsm_cpu_getval(cpu, args[2]);
+      cpu->reg[args[0].i.reg] = src2 <= -16 || src2 >= 16 ? 0
+                                : src2 < 0 ? (uint16_t)(src1 << -src2)
+                                           : (uint16_t)(src1 >> src2);
+      break;
+    case AWSM_INSN_AND:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) & awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_ORR:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) | awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_XOR:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) ^ awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_EQQ:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) == awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_LTU:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] =
+          awsm_cpu_getval(cpu, args[1]) < awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_LTS:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      cpu->reg[args[0].i.reg] = (int16_t)awsm_cpu_getval(cpu, args[1]) <
+                                (int16_t)awsm_cpu_getval(cpu, args[2]);
+      break;
+    case AWSM_INSN_JIZ:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      if (!awsm_cpu_getval(cpu, args[0])) {
+        cpu->reg[AWSM_INSN_BP] = awsm_cpu_getjmp(cpu, args[1]);
+        cpu->reg[AWSM_INSN_IP] = awsm_cpu_getval(cpu, args[2]);
+      }
+      break;
+    case AWSM_INSN_JNZ:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY,
+                      AWSM_AST_INSN_ANY);
+      if (awsm_cpu_getval(cpu, args[0])) {
+        cpu->reg[AWSM_INSN_BP] = awsm_cpu_getjmp(cpu, args[1]);
+        cpu->reg[AWSM_INSN_IP] = awsm_cpu_getval(cpu, args[2]);
+      }
+      break;
+    case AWSM_INSN_INT:
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_ANY);
+      switch (awsm_cpu_getval(cpu, args[0])) {
+      case AWSM_INSN_EXIT:
+        cpu->status = cpu->reg[AWSM_INSN_R0];
+        return;
+      case AWSM_INSN_INPT: {
+        uint16_t addr = cpu->reg[AWSM_INSN_R1];
+        uint16_t max = cpu->reg[AWSM_INSN_R2];
+        uint16_t len = 0;
+
+        if (max > 0) {
+          int ch;
+          while (len < max - 1 && (ch = getchar()) != EOF && ch != '\n') {
+            cpu->ram[addr + len] = (uint16_t)ch;
+            len++;
+          }
+          cpu->ram[addr + len] = '\0';
+        }
+
+        cpu->reg[AWSM_INSN_R0] = len;
+        break;
+      }
+      case AWSM_INSN_ZOUT:
+        for (uint16_t a = cpu->reg[AWSM_INSN_R1]; cpu->ram[a]; a++)
+          putchar(cpu->ram[a]);
+        break;
+      case AWSM_INSN_ZERR:
+        for (uint16_t a = cpu->reg[AWSM_INSN_R1]; cpu->ram[a]; a++)
+          fputc(cpu->ram[a], stderr);
+        break;
+      default:
+        printf("int %u\n", cpu->reg[AWSM_INSN_R0]);
+      }
+      break;
+    default:
+      awsm_fatal("invariant reached");
+    }
+  }
+}

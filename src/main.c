@@ -5,6 +5,7 @@
 
 #include "args.h"
 #include "ast.h"
+#include "cpu.h"
 #include "tok.h"
 #include "util.h"
 
@@ -38,7 +39,7 @@ int main(int argc, char ** argv) {
       [AWSM_INSN_R3] = "r3", [AWSM_INSN_R4] = "r4", [AWSM_INSN_R5] = "r5",
       [AWSM_INSN_R6] = "r6", [AWSM_INSN_R7] = "r7", [AWSM_INSN_R8] = "r8",
       [AWSM_INSN_R9] = "r9", [AWSM_INSN_RA] = "ra", [AWSM_INSN_RB] = "rb",
-      [AWSM_INSN_RC] = "rc", [AWSM_INSN_RD] = "rd", [AWSM_INSN_SP] = "sp",
+      [AWSM_INSN_RC] = "rc", [AWSM_INSN_BP] = "bp", [AWSM_INSN_SP] = "sp",
       [AWSM_INSN_IP] = "ip",
   };
 
@@ -132,9 +133,16 @@ int main(int argc, char ** argv) {
     }
   }
 
+  awsm_cpu cpu = {.ast = ast,
+                  .arena = &immortal,
+                  .status = 0,
+                  .reg[AWSM_INSN_SP] = INT16_MAX};
+  awsm_cpu_lnk(&cpu);
+  awsm_cpu_run(&cpu);
+
 #ifdef AWSM_DEBUG
   arena_free(&immortal);
 #endif
 
-  return 0;
+  return cpu.status;
 }

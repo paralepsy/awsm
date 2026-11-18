@@ -236,10 +236,10 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "rc", sizeof("rc"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RC;
-        } else if (str.count == sizeof("rd") &&
-                   !memcmp(str.items, "rd", sizeof("rd"))) {
+        } else if (str.count == sizeof("bp") &&
+                   !memcmp(str.items, "bp", sizeof("bp"))) {
           tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_RD;
+          tok.data.reg = AWSM_INSN_BP;
         } else if (str.count == sizeof("sp") &&
                    !memcmp(str.items, "sp", sizeof("sp"))) {
           tok.type = AWSM_TOK_REG;

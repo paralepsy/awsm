@@ -15,7 +15,7 @@ typedef enum awsm_insn_reg {
   AWSM_INSN_RA,
   AWSM_INSN_RB,
   AWSM_INSN_RC,
-  AWSM_INSN_RD,
+  AWSM_INSN_BP,
   AWSM_INSN_SP,
   AWSM_INSN_IP,
 } awsm_insn_reg;
@@ -38,5 +38,12 @@ typedef enum awsm_insn_type {
   AWSM_INSN_JNZ,
   AWSM_INSN_INT,
 } awsm_insn_type;
+
+typedef enum awsm_insn_int {
+  AWSM_INSN_EXIT,
+  AWSM_INSN_INPT,
+  AWSM_INSN_ZOUT,
+  AWSM_INSN_ZERR,
+} awsm_insn_int;
 
 #endif
