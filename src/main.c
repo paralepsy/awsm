@@ -38,18 +38,17 @@ int main(int argc, char ** argv) {
       [AWSM_INSN_R3] = "r3", [AWSM_INSN_R4] = "r4", [AWSM_INSN_R5] = "r5",
       [AWSM_INSN_R6] = "r6", [AWSM_INSN_R7] = "r7", [AWSM_INSN_R8] = "r8",
       [AWSM_INSN_R9] = "r9", [AWSM_INSN_RA] = "ra", [AWSM_INSN_RB] = "rb",
-      [AWSM_INSN_RC] = "rc", [AWSM_INSN_RD] = "rd", [AWSM_INSN_RE] = "re",
-      [AWSM_INSN_RF] = "rf",
+      [AWSM_INSN_RC] = "rc", [AWSM_INSN_RD] = "rd", [AWSM_INSN_SP] = "sp",
+      [AWSM_INSN_IP] = "ip",
   };
 
   static const char * const awsm_insn_names[] = {
-      [AWSM_INSN_MOV] = "mov", [AWSM_INSN_LOD] = "lod", [AWSM_INSN_STR] = "str",
-      [AWSM_INSN_ADD] = "add", [AWSM_INSN_SUB] = "sub", [AWSM_INSN_MUL] = "mul",
-      [AWSM_INSN_DIV] = "div", [AWSM_INSN_SHF] = "shf", [AWSM_INSN_AND] = "and",
-      [AWSM_INSN_ORR] = "orr", [AWSM_INSN_XOR] = "xor", [AWSM_INSN_EQQ] = "eqq",
-      [AWSM_INSN_LTU] = "ltu", [AWSM_INSN_LTS] = "lts", [AWSM_INSN_JIZ] = "jiz",
-      [AWSM_INSN_JNZ] = "jnz", [AWSM_INSN_PSH] = "psh", [AWSM_INSN_POP] = "pop",
-      [AWSM_INSN_INT] = "int", [AWSM_INSN_CLL] = "cll", [AWSM_INSN_RET] = "ret",
+      [AWSM_INSN_LOD] = "lod", [AWSM_INSN_STR] = "str", [AWSM_INSN_ADD] = "add",
+      [AWSM_INSN_SUB] = "sub", [AWSM_INSN_MUL] = "mul", [AWSM_INSN_DIV] = "div",
+      [AWSM_INSN_SHF] = "shf", [AWSM_INSN_AND] = "and", [AWSM_INSN_ORR] = "orr",
+      [AWSM_INSN_XOR] = "xor", [AWSM_INSN_EQQ] = "eqq", [AWSM_INSN_LTU] = "ltu",
+      [AWSM_INSN_LTS] = "lts", [AWSM_INSN_JIZ] = "jiz", [AWSM_INSN_JNZ] = "jnz",
+      [AWSM_INSN_INT] = "int",
   };
 
   for (size_t i = 0; i < ast.data.count; ++i) {
@@ -101,7 +100,7 @@ int main(int argc, char ** argv) {
     printf("code.%.*s {\n", (int)c.name.count, c.name.items);
     for (size_t j = 0; j < c.insn.count; ++j) {
       awsm_ast_insn ins = c.insn.items[j];
-      const char * mnem = (ins.insn >= 0 && ins.insn <= AWSM_INSN_RET)
+      const char * mnem = (ins.insn >= 0 && ins.insn <= AWSM_INSN_INT)
                               ? awsm_insn_names[ins.insn]
                               : "???";
       printf("  %s", mnem);
@@ -113,7 +112,7 @@ int main(int argc, char ** argv) {
           printf("%u", op.i.imm);
           break;
         case AWSM_AST_INSN_REG: {
-          const char * rname = (op.i.reg >= 0 && op.i.reg <= AWSM_INSN_RF)
+          const char * rname = (op.i.reg >= 0 && op.i.reg <= AWSM_INSN_IP)
                                    ? awsm_reg_names[op.i.reg]
                                    : "r?";
           printf("%s", rname);

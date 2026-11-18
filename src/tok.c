@@ -240,18 +240,14 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "rd", sizeof("rd"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RD;
-        } else if (str.count == sizeof("re") &&
-                   !memcmp(str.items, "re", sizeof("re"))) {
+        } else if (str.count == sizeof("sp") &&
+                   !memcmp(str.items, "sp", sizeof("sp"))) {
           tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_RE;
-        } else if (str.count == sizeof("rf") &&
-                   !memcmp(str.items, "rf", sizeof("rf"))) {
+          tok.data.reg = AWSM_INSN_SP;
+        } else if (str.count == sizeof("ip") &&
+                   !memcmp(str.items, "ip", sizeof("ip"))) {
           tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_RF;
-        } else if (str.count == sizeof("mov") &&
-                   !memcmp(str.items, "mov", sizeof("mov"))) {
-          tok.type = AWSM_TOK_INSN;
-          tok.data.insn = AWSM_INSN_MOV;
+          tok.data.reg = AWSM_INSN_IP;
         } else if (str.count == sizeof("lod") &&
                    !memcmp(str.items, "lod", sizeof("lod"))) {
           tok.type = AWSM_TOK_INSN;
@@ -312,29 +308,12 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "jnz", sizeof("jnz"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_JNZ;
-        } else if (str.count == sizeof("psh") &&
-                   !memcmp(str.items, "psh", sizeof("psh"))) {
-          tok.type = AWSM_TOK_INSN;
-          tok.data.insn = AWSM_INSN_PSH;
-        } else if (str.count == sizeof("pop") &&
-                   !memcmp(str.items, "pop", sizeof("pop"))) {
-          tok.type = AWSM_TOK_INSN;
-          tok.data.insn = AWSM_INSN_POP;
         } else if (str.count == sizeof("int") &&
                    !memcmp(str.items, "int", sizeof("int"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_INT;
-        } else if (str.count == sizeof("cll") &&
-                   !memcmp(str.items, "cll", sizeof("cll"))) {
-          tok.type = AWSM_TOK_INSN;
-          tok.data.insn = AWSM_INSN_CLL;
-        } else if (str.count == sizeof("ret") &&
-                   !memcmp(str.items, "ret", sizeof("ret"))) {
-          tok.type = AWSM_TOK_INSN;
-          tok.data.insn = AWSM_INSN_RET;
-        } else {
+        } else
           tok.type = AWSM_TOK_IDENT;
-        }
 
         if (tok.type == AWSM_TOK_IDENT) {
           tok.data.str = (chars){
