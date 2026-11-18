@@ -60,9 +60,9 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
       for (size_t j = 0; j < ast.data.count; j++) {
         awsm_ast_data other = ast.data.items[j];
         if (other.hash == data.hash &&
-            !strncmp(other.name.items, data.name.items,
-                     other.name.count > data.name.count ? other.name.count
-                                                        : data.name.count))
+            !memcmp(other.name.items, data.name.items,
+                    other.name.count > data.name.count ? other.name.count
+                                                       : data.name.count))
           awsm_fatalf("ast[%s:%zu:%zu]: data item already exists:\n\t%s",
                       tok.loc.file, tok.loc.line, tok.loc.col, data.name);
       }
@@ -99,9 +99,9 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
       for (size_t j = 0; j < ast.code.count; j++) {
         awsm_ast_code other = ast.code.items[j];
         if (other.hash == code.hash &&
-            !strncmp(other.name.items, code.name.items,
-                     other.name.count > code.name.count ? other.name.count
-                                                        : code.name.count))
+            !memcmp(other.name.items, code.name.items,
+                    other.name.count > code.name.count ? other.name.count
+                                                       : code.name.count))
           awsm_fatalf("ast[%s:%zu:%zu]: code item already exists:\n\t%s",
                       tok.loc.file, tok.loc.line, tok.loc.col, code.name);
       }

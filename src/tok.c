@@ -128,13 +128,15 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
       tok.type = AWSM_TOK_NUMBER;
       chars str = awsm_tok_string(file.fp, &loc, tmp_arena, str_arena);
       for (size_t j = 0; j < args.files.count; j++) {
-        if (!strcmp(args.files.items[j].id, str.items)) {
+        size_t id_len = strlen(args.files.items[j].id);
+        if (id_len == str.count &&
+            !memcmp(args.files.items[j].id, str.items, id_len)) {
           tok.data.num = j;
           goto found;
         }
       }
-      awsm_fatalf("tok[%s:%zu:%zu]: could not find referenced file:\n\t%s",
-                  loc.file, loc.line, loc.col, str.items);
+      awsm_fatalf("tok[%s:%zu:%zu]: could not find referenced file:\n\t%.*s",
+                  loc.file, loc.line, loc.col, (int)str.count, str.items);
     found:
       break;
     case '{':
@@ -176,119 +178,158 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
         arena_da_append(tmp_arena, &str, '\0');
         awsm_tok_back(file.fp, ch, &loc);
 
-        if (!strcmp(str.items, "code")) {
+        if (str.count == sizeof("code") &&
+            !memcmp(str.items, "code", sizeof("code"))) {
           tok.type = AWSM_TOK_CODE;
-        } else if (!strcmp(str.items, "data")) {
+        } else if (str.count == sizeof("data") &&
+                   !memcmp(str.items, "data", sizeof("data"))) {
           tok.type = AWSM_TOK_DATA;
-        } else if (!strcmp(str.items, "r0")) {
+        } else if (str.count == sizeof("r0") &&
+                   !memcmp(str.items, "r0", sizeof("r0"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R0;
-        } else if (!strcmp(str.items, "r1")) {
+        } else if (str.count == sizeof("r1") &&
+                   !memcmp(str.items, "r1", sizeof("r1"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R1;
-        } else if (!strcmp(str.items, "r2")) {
+        } else if (str.count == sizeof("r2") &&
+                   !memcmp(str.items, "r2", sizeof("r2"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R2;
-        } else if (!strcmp(str.items, "r3")) {
+        } else if (str.count == sizeof("r3") &&
+                   !memcmp(str.items, "r3", sizeof("r3"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R3;
-        } else if (!strcmp(str.items, "r4")) {
+        } else if (str.count == sizeof("r4") &&
+                   !memcmp(str.items, "r4", sizeof("r4"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R4;
-        } else if (!strcmp(str.items, "r5")) {
+        } else if (str.count == sizeof("r5") &&
+                   !memcmp(str.items, "r5", sizeof("r5"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R5;
-        } else if (!strcmp(str.items, "r6")) {
+        } else if (str.count == sizeof("r6") &&
+                   !memcmp(str.items, "r6", sizeof("r6"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R6;
-        } else if (!strcmp(str.items, "r7")) {
+        } else if (str.count == sizeof("r7") &&
+                   !memcmp(str.items, "r7", sizeof("r7"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R7;
-        } else if (!strcmp(str.items, "r8")) {
+        } else if (str.count == sizeof("r8") &&
+                   !memcmp(str.items, "r8", sizeof("r8"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R8;
-        } else if (!strcmp(str.items, "r9")) {
+        } else if (str.count == sizeof("r9") &&
+                   !memcmp(str.items, "r9", sizeof("r9"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R9;
-        } else if (!strcmp(str.items, "ra")) {
+        } else if (str.count == sizeof("ra") &&
+                   !memcmp(str.items, "ra", sizeof("ra"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RA;
-        } else if (!strcmp(str.items, "rb")) {
+        } else if (str.count == sizeof("rb") &&
+                   !memcmp(str.items, "rb", sizeof("rb"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RB;
-        } else if (!strcmp(str.items, "rc")) {
+        } else if (str.count == sizeof("rc") &&
+                   !memcmp(str.items, "rc", sizeof("rc"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RC;
-        } else if (!strcmp(str.items, "rd")) {
+        } else if (str.count == sizeof("rd") &&
+                   !memcmp(str.items, "rd", sizeof("rd"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RD;
-        } else if (!strcmp(str.items, "re")) {
+        } else if (str.count == sizeof("re") &&
+                   !memcmp(str.items, "re", sizeof("re"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RE;
-        } else if (!strcmp(str.items, "rf")) {
+        } else if (str.count == sizeof("rf") &&
+                   !memcmp(str.items, "rf", sizeof("rf"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RF;
-        } else if (!strcmp(str.items, "mov")) {
+        } else if (str.count == sizeof("mov") &&
+                   !memcmp(str.items, "mov", sizeof("mov"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_MOV;
-        } else if (!strcmp(str.items, "lod")) {
+        } else if (str.count == sizeof("lod") &&
+                   !memcmp(str.items, "lod", sizeof("lod"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_LOD;
-        } else if (!strcmp(str.items, "str")) {
+        } else if (str.count == sizeof("str") &&
+                   !memcmp(str.items, "str", sizeof("str"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_STR;
-        } else if (!strcmp(str.items, "add")) {
+        } else if (str.count == sizeof("add") &&
+                   !memcmp(str.items, "add", sizeof("add"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_ADD;
-        } else if (!strcmp(str.items, "sub")) {
+        } else if (str.count == sizeof("sub") &&
+                   !memcmp(str.items, "sub", sizeof("sub"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_SUB;
-        } else if (!strcmp(str.items, "mul")) {
+        } else if (str.count == sizeof("mul") &&
+                   !memcmp(str.items, "mul", sizeof("mul"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_MUL;
-        } else if (!strcmp(str.items, "div")) {
+        } else if (str.count == sizeof("div") &&
+                   !memcmp(str.items, "div", sizeof("div"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_DIV;
-        } else if (!strcmp(str.items, "shf")) {
+        } else if (str.count == sizeof("shf") &&
+                   !memcmp(str.items, "shf", sizeof("shf"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_SHF;
-        } else if (!strcmp(str.items, "and")) {
+        } else if (str.count == sizeof("and") &&
+                   !memcmp(str.items, "and", sizeof("and"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_AND;
-        } else if (!strcmp(str.items, "orr")) {
+        } else if (str.count == sizeof("orr") &&
+                   !memcmp(str.items, "orr", sizeof("orr"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_ORR;
-        } else if (!strcmp(str.items, "xor")) {
+        } else if (str.count == sizeof("xor") &&
+                   !memcmp(str.items, "xor", sizeof("xor"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_XOR;
-        } else if (!strcmp(str.items, "eqq")) {
+        } else if (str.count == sizeof("eqq") &&
+                   !memcmp(str.items, "eqq", sizeof("eqq"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_EQQ;
-        } else if (!strcmp(str.items, "ltu")) {
+        } else if (str.count == sizeof("ltu") &&
+                   !memcmp(str.items, "ltu", sizeof("ltu"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_LTU;
-        } else if (!strcmp(str.items, "lts")) {
+        } else if (str.count == sizeof("lts") &&
+                   !memcmp(str.items, "lts", sizeof("lts"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_LTS;
-        } else if (!strcmp(str.items, "jiz")) {
+        } else if (str.count == sizeof("jiz") &&
+                   !memcmp(str.items, "jiz", sizeof("jiz"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_JIZ;
-        } else if (!strcmp(str.items, "jnz")) {
+        } else if (str.count == sizeof("jnz") &&
+                   !memcmp(str.items, "jnz", sizeof("jnz"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_JNZ;
-        } else if (!strcmp(str.items, "psh")) {
+        } else if (str.count == sizeof("psh") &&
+                   !memcmp(str.items, "psh", sizeof("psh"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_PSH;
-        } else if (!strcmp(str.items, "pop")) {
+        } else if (str.count == sizeof("pop") &&
+                   !memcmp(str.items, "pop", sizeof("pop"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_POP;
-        } else if (!strcmp(str.items, "int")) {
+        } else if (str.count == sizeof("int") &&
+                   !memcmp(str.items, "int", sizeof("int"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_INT;
-        } else if (!strcmp(str.items, "cll")) {
+        } else if (str.count == sizeof("cll") &&
+                   !memcmp(str.items, "cll", sizeof("cll"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_CLL;
-        } else if (!strcmp(str.items, "ret")) {
+        } else if (str.count == sizeof("ret") &&
+                   !memcmp(str.items, "ret", sizeof("ret"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_RET;
         } else {

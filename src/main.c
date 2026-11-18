@@ -10,9 +10,9 @@
 
 int main(int argc, char ** argv) {
   (void)argc;
-  Arena tmp = {0}, tok = {0}, str = {0}, arg = {0};
+  Arena immortal = {0}, mortal = {0}, demortal = {0};
 
-  awsm_args args = awsm_args_parse(argv, &arg);
+  awsm_args args = awsm_args_parse(argv, &mortal);
 
   puts("awsm_args {");
   printf("  debug  = %s,\n", args.debug ? "true" : "false");
@@ -20,18 +20,18 @@ int main(int argc, char ** argv) {
   printf("  files  = %s,\n", args.files.items ? "[...]" : "[]");
   puts("}");
 
-  arena_free(&tmp);
-
   if (!args.inputs.items)
     return 0;
 
   putchar('\n');
   awsm_toks toks = {0};
-  for (size_t i = 0; i < args.inputs.count; i++)
-    awsm_tok_ify(args, i, &toks, &tok, &str, &tmp);
+  for (size_t i = 0; i < args.inputs.count; i++) {
+    awsm_tok_ify(args, i, &toks, &mortal, &immortal, &demortal);
+    arena_free(&demortal);
+  }
 
-  awsm_ast ast = awsm_ast_ify(toks, &tmp);
-  arena_free(&tok);
+  awsm_ast ast = awsm_ast_ify(toks, &immortal);
+  arena_free(&mortal);
 
   static const char * const awsm_reg_names[] = {
       [AWSM_INSN_R0] = "r0", [AWSM_INSN_R1] = "r1", [AWSM_INSN_R2] = "r2",
@@ -41,6 +41,7 @@ int main(int argc, char ** argv) {
       [AWSM_INSN_RC] = "rc", [AWSM_INSN_RD] = "rd", [AWSM_INSN_RE] = "re",
       [AWSM_INSN_RF] = "rf",
   };
+
   static const char * const awsm_insn_names[] = {
       [AWSM_INSN_MOV] = "mov", [AWSM_INSN_LOD] = "lod", [AWSM_INSN_STR] = "str",
       [AWSM_INSN_ADD] = "add", [AWSM_INSN_SUB] = "sub", [AWSM_INSN_MUL] = "mul",
@@ -133,9 +134,7 @@ int main(int argc, char ** argv) {
   }
 
 #ifdef AWSM_DEBUG
-  arena_free(&tmp);
-  arena_free(&str);
-  arena_free(&arg);
+  arena_free(&immortal);
 #endif
 
   return 0;
