@@ -13,7 +13,7 @@ int main(int argc, char ** argv) {
   (void)argc;
   Arena immortal = {0}, mortal = {0}, demortal = {0};
 
-  awsm_args args = awsm_args_parse(argv, &mortal);
+  awsm_args args = awsm_args_parse(argv, &immortal);
   if (!args.inputs.items)
     return 0;
 
@@ -27,6 +27,7 @@ int main(int argc, char ** argv) {
   arena_free(&mortal);
 
   awsm_cpu cpu = {.ast = ast,
+                  .args = args,
                   .arena = &immortal,
                   .status = 0,
                   .reg[AWSM_INSN_SP] = INT16_MAX};

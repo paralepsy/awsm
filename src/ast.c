@@ -285,7 +285,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
             awsm_ast_emit3(
                 AWSM_INSN_LOD,
                 ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
-                                      .i.reg = AWSM_INSN_BP}),
+                                      .i.reg = AWSM_INSN_R2}),
                 ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
                                       .i.reg = AWSM_INSN_SP}),
                 ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}));
@@ -307,7 +307,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
                 AWSM_INSN_JIZ,
                 ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}),
                 ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
-                                      .i.reg = AWSM_INSN_BP}),
+                                      .i.reg = AWSM_INSN_R2}),
                 ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
                                       .i.reg = AWSM_INSN_LR}));
             break;

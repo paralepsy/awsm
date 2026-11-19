@@ -44,9 +44,8 @@ typedef enum awsm_insn_type {
 
 typedef enum awsm_insn_int {
   AWSM_INSN_EXIT,
-  AWSM_INSN_INPT,
-  AWSM_INSN_ZOUT,
-  AWSM_INSN_ZERR,
+  AWSM_INSN_ZGET,
+  AWSM_INSN_ZPUT,
 } awsm_insn_int;
 
 #endif

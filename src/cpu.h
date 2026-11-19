@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "args.h"
 #include "ast.h"
 #include "util.h"
 
@@ -17,6 +18,7 @@ ARENA_STUB(awsm_cpu_sym)
 
 typedef struct awsm_cpu {
   awsm_cpu_syms syms;
+  awsm_args args;
   awsm_ast ast;
 
   uint8_t ram[32768 + 256 * 128];

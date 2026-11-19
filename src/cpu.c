@@ -211,14 +211,15 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       case AWSM_INSN_EXIT:
         cpu->status = cpu->reg[AWSM_INSN_R0];
         return;
-      case AWSM_INSN_INPT: {
-        uint16_t addr = cpu->reg[AWSM_INSN_R1];
-        uint16_t max = cpu->reg[AWSM_INSN_R2];
+      case AWSM_INSN_ZGET: {
+        FILE * fp = cpu->args.files.items[cpu->reg[AWSM_INSN_R1]].fp;
+        uint16_t addr = cpu->reg[AWSM_INSN_R2];
+        uint16_t max = cpu->reg[AWSM_INSN_R3];
         uint16_t len = 0;
 
         if (max > 0) {
           int ch;
-          while (len < max - 1 && (ch = getchar()) != EOF && ch != '\n') {
+          while (len < max - 1 && (ch = fgetc(fp)) != EOF && ch != '\n') {
             cpu->ram[addr + len] = (uint16_t)ch;
             len++;
           }
@@ -228,14 +229,12 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         cpu->reg[AWSM_INSN_R0] = len;
         break;
       }
-      case AWSM_INSN_ZOUT:
+      case AWSM_INSN_ZPUT: {
+        FILE * fp = cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp;
         for (uint16_t a = cpu->reg[AWSM_INSN_R1]; cpu->ram[a]; a++)
-          putchar(cpu->ram[a]);
+          fputc(cpu->ram[a], fp);
         break;
-      case AWSM_INSN_ZERR:
-        for (uint16_t a = cpu->reg[AWSM_INSN_R1]; cpu->ram[a]; a++)
-          fputc(cpu->ram[a], stderr);
-        break;
+      }
       default:
         printf("int %u\n", cpu->reg[AWSM_INSN_R0]);
       }
