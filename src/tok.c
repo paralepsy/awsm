@@ -232,10 +232,10 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "rb", sizeof("rb"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_RB;
-        } else if (str.count == sizeof("rc") &&
-                   !memcmp(str.items, "rc", sizeof("rc"))) {
+        } else if (str.count == sizeof("lr") &&
+                   !memcmp(str.items, "lr", sizeof("lr"))) {
           tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_RC;
+          tok.data.reg = AWSM_INSN_LR;
         } else if (str.count == sizeof("bp") &&
                    !memcmp(str.items, "bp", sizeof("bp"))) {
           tok.type = AWSM_TOK_REG;
@@ -312,6 +312,18 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "int", sizeof("int"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_INT;
+        } else if (str.count == sizeof("mov") &&
+                   !memcmp(str.items, "mov", sizeof("mov"))) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_MOV;
+        } else if (str.count == sizeof("cll") &&
+                   !memcmp(str.items, "cll", sizeof("cll"))) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_CLL;
+        } else if (str.count == sizeof("ret") &&
+                   !memcmp(str.items, "ret", sizeof("ret"))) {
+          tok.type = AWSM_TOK_INSN;
+          tok.data.insn = AWSM_INSN_RET;
         } else
           tok.type = AWSM_TOK_IDENT;
 
@@ -326,9 +338,7 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
         }
 
         break;
-      }
-
-      else if (isdigit(ch)) {
+      } else if (isdigit(ch)) {
         tok.data.num = ch - '0';
         while ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF) {
           if (isdigit(ch))

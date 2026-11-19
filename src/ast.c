@@ -5,6 +5,15 @@
 #include "tok.h"
 #include "util.h"
 
+#define awsm_ast_emit3(op, a, b, c)                                            \
+  do {                                                                         \
+    awsm_ast_insn tmp = {.insn = (op)};                                        \
+    arena_da_append(arena, &tmp.info, (a));                                    \
+    arena_da_append(arena, &tmp.info, (b));                                    \
+    arena_da_append(arena, &tmp.info, (c));                                    \
+    arena_da_append(arena, &code.insn, tmp);                                   \
+  } while (0)
+
 static inline bool awsm_ast_at_eof(awsm_tok * toks, size_t i) {
   return toks[i].type == AWSM_TOK_EOF;
 }
@@ -134,7 +143,6 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
 
             arena_da_append(
                 arena, &insn.info,
-
                 ((awsm_ast_insn_info){
                     .type = AWSM_AST_INSN_LAB,
                     .i.lab = {.buf = ident.data.str,
@@ -147,7 +155,6 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
           }
 
           tok = awsm_ast_peek(toks.items, i);
-
           if (tok.type == AWSM_TOK_COMMA) {
             awsm_ast_advance(toks.items, &i);
           } else if (tok.type == AWSM_TOK_SEMI) {
@@ -160,13 +167,157 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
                         ";\n\tgot:\n\t%s",
                         tok.loc.file, tok.loc.line, tok.loc.col, tok.capt);
           }
-
           continue;
         }
 
         if (tok.type == AWSM_TOK_INSN) {
-          in_insn = true;
-          insn.insn = tok.data.insn;
+          switch (tok.data.insn) {
+          case AWSM_INSN_MOV: {
+            awsm_tok dt = awsm_ast_expect(
+                toks.items, &i,
+                (awsm_tok){.type = AWSM_TOK_REG, .capt = "register"});
+
+            awsm_ast_insn_info dst = {.type = AWSM_AST_INSN_REG,
+                                      .i.reg = dt.data.reg};
+            awsm_ast_expect(toks.items, &i,
+                            (awsm_tok){.type = AWSM_TOK_COMMA, .capt = ","});
+
+            awsm_ast_insn_info val = {0};
+            awsm_tok vt = awsm_ast_advance(toks.items, &i);
+            if (vt.type == AWSM_TOK_NUMBER) {
+              val = (awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM,
+                                         .i.imm = vt.data.num};
+            } else if (vt.type == AWSM_TOK_REG) {
+              val = (awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                         .i.reg = vt.data.reg};
+            } else if (vt.type == AWSM_TOK_CODE || vt.type == AWSM_TOK_DATA) {
+              bool is_code = (vt.type == AWSM_TOK_CODE);
+              awsm_ast_expect(toks.items, &i,
+                              (awsm_tok){.type = AWSM_TOK_DOT, .capt = "."});
+              awsm_tok ident = awsm_ast_expect(
+                  toks.items, &i,
+                  (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
+              val = (awsm_ast_insn_info){
+                  .type = AWSM_AST_INSN_LAB,
+                  .i.lab = {.buf = ident.data.str,
+                            .code = is_code,
+                            .hash = awsm_fnv1a64(ident.data.str)}};
+            } else {
+              awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
+                          "register || label\n\tgot:\n\t%s",
+                          vt.loc.file, vt.loc.line, vt.loc.col, vt.capt);
+            }
+            awsm_ast_expect(toks.items, &i,
+                            (awsm_tok){.type = AWSM_TOK_SEMI, .capt = ";"});
+
+            awsm_ast_emit3(AWSM_INSN_XOR, dst, dst, dst);
+            awsm_ast_emit3(AWSM_INSN_ADD, dst, dst, val);
+            break;
+          }
+          case AWSM_INSN_CLL: {
+            awsm_ast_insn_info tgt = {0};
+            awsm_tok tt = awsm_ast_advance(toks.items, &i);
+            if (tt.type == AWSM_TOK_NUMBER) {
+              tgt = (awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM,
+                                         .i.imm = tt.data.num};
+            } else if (tt.type == AWSM_TOK_REG) {
+              tgt = (awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                         .i.reg = tt.data.reg};
+            } else if (tt.type == AWSM_TOK_CODE || tt.type == AWSM_TOK_DATA) {
+              bool is_code = (tt.type == AWSM_TOK_CODE);
+              awsm_ast_expect(toks.items, &i,
+                              (awsm_tok){.type = AWSM_TOK_DOT, .capt = "."});
+              awsm_tok ident = awsm_ast_expect(
+                  toks.items, &i,
+                  (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
+              tgt = (awsm_ast_insn_info){
+                  .type = AWSM_AST_INSN_LAB,
+                  .i.lab = {.buf = ident.data.str,
+                            .code = is_code,
+                            .hash = awsm_fnv1a64(ident.data.str)}};
+            } else {
+              awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
+                          "register || label\n\tgot:\n\t%s",
+                          tt.loc.file, tt.loc.line, tt.loc.col, tt.capt);
+            }
+            awsm_ast_expect(toks.items, &i,
+                            (awsm_tok){.type = AWSM_TOK_SEMI, .capt = ";"});
+
+            awsm_ast_emit3(
+                AWSM_INSN_SUB,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 2}));
+            awsm_ast_emit3(
+                AWSM_INSN_STR,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_BP}));
+            awsm_ast_emit3(
+                AWSM_INSN_ADD,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_LR}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_IP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 2}));
+            awsm_ast_emit3(
+                AWSM_INSN_STR,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 1}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_LR}));
+            awsm_ast_emit3(
+                AWSM_INSN_JIZ,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}),
+                tgt,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}));
+            break;
+          }
+          case AWSM_INSN_RET: {
+            awsm_ast_expect(toks.items, &i,
+                            (awsm_tok){.type = AWSM_TOK_SEMI, .capt = ";"});
+
+            awsm_ast_emit3(
+                AWSM_INSN_LOD,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_BP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}));
+            awsm_ast_emit3(
+                AWSM_INSN_LOD,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_LR}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 1}));
+            awsm_ast_emit3(
+                AWSM_INSN_ADD,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_SP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 2}));
+            awsm_ast_emit3(
+                AWSM_INSN_JIZ,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_BP}),
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_REG,
+                                      .i.reg = AWSM_INSN_LR}));
+            break;
+          }
+          default:
+            in_insn = true;
+            insn.insn = tok.data.insn;
+            break;
+          }
+
           continue;
         }
 
