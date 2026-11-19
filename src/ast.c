@@ -31,7 +31,7 @@ static inline awsm_tok awsm_ast_expect(awsm_tok * toks, size_t * i,
   awsm_tok tok = awsm_ast_peek(toks, *i);
 
   if (tok.type != expect.type)
-    awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\t%s\n\tgot:\n\t%s",
+    awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\t\t%s\n\tgot:\n\t\t%s",
                 tok.loc.file, tok.loc.line, tok.loc.col, expect.capt, tok.capt);
 
   return awsm_ast_advance(toks, i);
@@ -55,8 +55,10 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
           toks.items, &i,
           (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
 
-      awsm_ast_data data = {.name = tok.data.str,
-                            .hash = awsm_fnv1a64(tok.data.str)};
+      awsm_ast_data data = {
+          .name = tok.data.str,
+          .hash = awsm_fnv1a64(tok.data.str),
+      };
 
       for (size_t j = 0; j < ast.data.count; j++) {
         awsm_ast_data other = ast.data.items[j];
@@ -64,7 +66,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
             !memcmp(other.name.items, data.name.items,
                     other.name.count > data.name.count ? other.name.count
                                                        : data.name.count))
-          awsm_fatalf("ast[%s:%zu:%zu]: data item already exists:\n\t%s",
+          awsm_fatalf("ast[%s:%zu:%zu]: data item already exists:\n\t\t%s",
                       tok.loc.file, tok.loc.line, tok.loc.col, data.name);
       }
 
@@ -77,8 +79,8 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
       else if (tok.type == AWSM_TOK_NUMBER)
         (data.info.num = tok.data.num, data.number = true);
       else
-        awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tstring || "
-                    "number\n\tgot:\n\t%s",
+        awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\t\tstring || "
+                    "number\n\tgot:\n\t\t%s",
                     tok.loc.file, tok.loc.line, tok.loc.col, tok.capt);
 
       awsm_ast_advance(toks.items, &i);
@@ -90,12 +92,14 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
       awsm_ast_expect(toks.items, &i,
                       (awsm_tok){.type = AWSM_TOK_DOT, .capt = "."});
 
+      awsm_tok otok = tok;
       tok = awsm_ast_expect(
           toks.items, &i,
           (awsm_tok){.type = AWSM_TOK_IDENT, .capt = "identifier"});
 
       awsm_ast_code code = {.name = tok.data.str,
-                            .hash = awsm_fnv1a64(tok.data.str)};
+                            .hash = awsm_fnv1a64(tok.data.str),
+                            .loc = otok.loc};
 
       for (size_t j = 0; j < ast.code.count; j++) {
         awsm_ast_code other = ast.code.items[j];
@@ -103,7 +107,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
             !memcmp(other.name.items, code.name.items,
                     other.name.count > code.name.count ? other.name.count
                                                        : code.name.count))
-          awsm_fatalf("ast[%s:%zu:%zu]: code item already exists:\n\t%s",
+          awsm_fatalf("ast[%s:%zu:%zu]: code item already exists:\n\t\t%s",
                       tok.loc.file, tok.loc.line, tok.loc.col, code.name);
       }
 
@@ -149,8 +153,8 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
                               .code = is_code,
                               .hash = awsm_fnv1a64(ident.data.str)}}));
           } else {
-            awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
-                        "register || label\n\tgot:\n\t%s",
+            awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\t\tnumber || "
+                        "register || label\n\tgot:\n\t\t%s",
                         tok.loc.file, tok.loc.line, tok.loc.col, tok.capt);
           }
 
@@ -163,14 +167,15 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
             insn = (awsm_ast_insn){0};
             in_insn = false;
           } else {
-            awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\t, || "
-                        ";\n\tgot:\n\t%s",
+            awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\t\t, || "
+                        ";\n\tgot:\n\t\t%s",
                         tok.loc.file, tok.loc.line, tok.loc.col, tok.capt);
           }
           continue;
         }
 
         if (tok.type == AWSM_TOK_INSN) {
+          insn.loc = tok.loc;
           switch (tok.data.insn) {
           case AWSM_INSN_MOV: {
             awsm_tok dt = awsm_ast_expect(
@@ -203,9 +208,10 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
                             .code = is_code,
                             .hash = awsm_fnv1a64(ident.data.str)}};
             } else {
-              awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
-                          "register || label\n\tgot:\n\t%s",
-                          vt.loc.file, vt.loc.line, vt.loc.col, vt.capt);
+              awsm_fatalf(
+                  "ast[%s:%zu:%zu]: expected token like:\n\t\tnumber || "
+                  "register || label\n\tgot:\n\t\t%s",
+                  vt.loc.file, vt.loc.line, vt.loc.col, vt.capt);
             }
             awsm_ast_expect(toks.items, &i,
                             (awsm_tok){.type = AWSM_TOK_SEMI, .capt = ";"});
@@ -236,9 +242,10 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
                             .code = is_code,
                             .hash = awsm_fnv1a64(ident.data.str)}};
             } else {
-              awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
-                          "register || label\n\tgot:\n\t%s",
-                          tt.loc.file, tt.loc.line, tt.loc.col, tt.capt);
+              awsm_fatalf(
+                  "ast[%s:%zu:%zu]: expected token like:\n\t\tnumber || "
+                  "register || label\n\tgot:\n\t\t%s",
+                  tt.loc.file, tt.loc.line, tt.loc.col, tt.capt);
             }
             awsm_ast_expect(toks.items, &i,
                             (awsm_tok){.type = AWSM_TOK_SEMI, .capt = ";"});
@@ -322,14 +329,14 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
         }
 
         awsm_fatalf("ast[%s:%zu:%zu]: expected token "
-                    "like:\n\tinstruction || }\n\tgot:\n\t%s",
+                    "like:\n\t\tinstruction || }\n\tgot:\n\t\t%s",
                     tok.loc.file, tok.loc.line, tok.loc.col, tok.capt);
       }
 
       if (in_insn) {
         tok = awsm_ast_peek(toks.items, i);
-        awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\tnumber || "
-                    "register || , || ;\n\tgot:\n\t%s",
+        awsm_fatalf("ast[%s:%zu:%zu]: expected token like:\n\t\tnumber || "
+                    "register || , || ;\n\tgot:\n\t\t%s",
                     tok.loc.file, tok.loc.line, tok.loc.col, tok.capt);
       }
 
@@ -340,7 +347,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
       break;
     default:
       awsm_fatalf(
-          "ast[%s:%zu:%zu] encountered unrecognized top-level token:\n\t%s",
+          "ast[%s:%zu:%zu] encountered unrecognized top-level token:\n\t\t%s",
           tok.loc.file, tok.loc.line, tok.loc.col, tok.capt);
       break;
     }

@@ -39,7 +39,7 @@ chars awsm_tok_string(FILE * fp, awsm_tok_location * loc, Arena * str_arena,
 
   while ((ch = awsm_tok_next(fp, loc, capt_arena))) {
     if (ch == EOF) {
-      awsm_fatalf("tok[%s:%zu:%zu]: file ended before closing \" was found\n\t",
+      awsm_fatalf("tok[%s:%zu:%zu]: file ended before closing \" was found\n",
                   loc->file, loc->line, loc->col);
     }
 
@@ -88,7 +88,7 @@ chars awsm_tok_string(FILE * fp, awsm_tok_location * loc, Arena * str_arena,
         continue;
       default:
         awsm_fatalf(
-            "tok[%s:%zu:%zu]: encountered invalid escape sequence\n\t\\%c",
+            "tok[%s:%zu:%zu]: encountered invalid escape sequence\n\t\t\\%c",
             loc->file, loc->line, loc->col, ch);
       }
     }
@@ -122,7 +122,7 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
       continue;
     case '@':
       if ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF && ch != '"')
-        awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t%c",
+        awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t\t%c",
                     loc.file, loc.line, loc.col, ch);
 
       tok.type = AWSM_TOK_NUMBER;
@@ -135,7 +135,7 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
           goto found;
         }
       }
-      awsm_fatalf("tok[%s:%zu:%zu]: could not find referenced file:\n\t%.*s",
+      awsm_fatalf("tok[%s:%zu:%zu]: could not find referenced file:\n\t\t%.*s",
                   loc.file, loc.line, loc.col, (int)str.count, str.items);
     found:
       break;
@@ -351,7 +351,7 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
         tok.type = AWSM_TOK_NUMBER;
         break;
       }
-      awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t%c",
+      awsm_fatalf("tok[%s:%zu:%zu]: encountered unexpected token:\n\t\t%c",
                   loc.file, loc.line, loc.col, ch);
     }
     arena_da_append(str_arena, &awsm_captbuf, '\0');

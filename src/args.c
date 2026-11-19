@@ -55,21 +55,21 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
         awsm_fatal("args: expected file path after -f --file");
       awsm_file file = {.id = nxt, .fp = fopen(nxt, "r+")};
       if (!file.fp)
-        awsm_fatalf("args: could not open file:\n\t%s\n\t%s", nxt,
+        awsm_fatalf("args: could not open file:\n\t\t%s\n\t%s", nxt,
                     strerror(errno));
       for (size_t i = 0; i < args.files.count; i++)
         if (!strcmp(args.files.items[i].id, file.id))
-          awsm_fatalf("args: file\n\t%s\n\tis already open", file.id);
+          awsm_fatalf("args: file is already open\n\t\t%s", file.id);
       arena_da_append(arena, &args.files, file);
       argv++;
     } else {
       awsm_file file = {.id = arg, .fp = fopen(arg, "r+")};
       if (!file.fp)
-        awsm_fatalf("args: could not open input file:\n\t%s\n\t%s", file.id,
+        awsm_fatalf("args: could not open input file:\n\t\t%s\n\t%s", file.id,
                     strerror(errno));
       for (size_t i = 0; i < args.inputs.count; i++)
         if (!strcmp(args.inputs.items[i].id, file.id))
-          awsm_fatalf("args: input file\n\t%s\n\tis already open", file.id);
+          awsm_fatalf("args: input file is already open:\n\t\t%s", file.id);
       arena_da_append(arena, &args.inputs, file);
     }
   }

@@ -44,7 +44,8 @@ static inline uint16_t awsm_cpu_resolv(awsm_cpu * cpu, size_t count,
       return sym.addr;
   }
 
-  awsm_fatal("cpu: resolv failed");
+  awsm_fatalf("cpu: failed to resolve %s symbol with hash:\n\t\t%llu",
+              code ? "code" : "data", (unsigned long long)hash);
 }
 
 #define awsm_cpu_getcod(cpu, count, hash)                                      \
@@ -55,12 +56,13 @@ static inline uint16_t awsm_cpu_resolv(awsm_cpu * cpu, size_t count,
 static inline void awsm_cpu__ensure(awsm_ast_insn insn, size_t n,
                                     const awsm_ast_insn_type * t) {
   if (insn.insn != AWSM_INSN_INT && insn.info.count != n)
-    awsm_fatalf("cpu: invalid operand count: expected %zu, got %zu", n,
-                insn.info.count);
+    awsm_fatalf("cpu[%s:%zu:%zu]: invalid operand count: expected %zu, got %zu",
+                insn.loc.file, insn.loc.line, insn.loc.col, n, insn.info.count);
 
   for (size_t i = 0; i < n; i++) {
     if ((insn.info.items[i].type & t[i]) == 0) {
-      awsm_fatalf("cpu: operand %zu: expected mask 0x%x, got 0x%x", i, t[i],
+      awsm_fatalf("cpu[%s:%zu:%zu]: operand %zu: expected mask 0x%x, got 0x%x",
+                  insn.loc.file, insn.loc.line, insn.loc.col, i, t[i],
                   insn.info.items[i].type);
     }
   }
@@ -101,8 +103,15 @@ void awsm_cpu_run(awsm_cpu * cpu) {
 
   while (true) {
     awsm_ast_code code = cpu->ast.code.items[cpu->reg[AWSM_INSN_BP]];
-    if (cpu->reg[AWSM_INSN_IP] >= code.insn.count)
-      awsm_fatal("cpu: advanced too far without exit");
+    if (cpu->reg[AWSM_INSN_IP] >= code.insn.count) {
+      if (code.insn.count > 0) {
+        awsm_ast_insn last = code.insn.items[code.insn.count - 1];
+        awsm_fatalf("cpu[%s:%zu:%zu]: advanced too far without exit",
+                    last.loc.file, last.loc.line, last.loc.col);
+      } else
+        awsm_fatalf("cpu[%s:%zu:%zu]: entered empty block without exit",
+                    code.loc.file, code.loc.line, code.loc.col);
+    }
 
     if (cpu->window) {
       SDL_Event event;
@@ -149,7 +158,8 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_REG,
                       AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY);
       if (!awsm_cpu_getval(cpu, args[3]))
-        awsm_fatal("cpu: division by 0");
+        awsm_fatalf("cpu[%s:%zu:%zu]: division by 0", insn.loc.file,
+                    insn.loc.line, insn.loc.col);
       cpu->reg[args[0].i.reg] =
           awsm_cpu_getval(cpu, args[2]) / awsm_cpu_getval(cpu, args[3]);
       cpu->reg[args[1].i.reg] =
@@ -228,7 +238,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         uint16_t len = 0;
 
         if (max > 0) {
-          int ch;
+          int ch = EOF;
           while (
               len < max - 1 &&
               (ch = fgetc(cpu->args.files.items[cpu->reg[AWSM_INSN_R1]].fp)) !=
@@ -270,8 +280,8 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         SDL_RenderPresent(cpu->rend);
         break;
       default:
-        awsm_fatalf("cpu: invalid interrupt: %u",
-                    awsm_cpu_getval(cpu, args[0]));
+        awsm_fatalf("cpu[%s:%zu:%zu]: invalid interrupt: %u", insn.loc.file,
+                    insn.loc.line, insn.loc.col, awsm_cpu_getval(cpu, args[0]));
       }
       break;
     default:

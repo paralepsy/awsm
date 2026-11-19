@@ -47,6 +47,7 @@ ARENA_STUB(awsm_ast_insn_info)
 
 typedef struct awsm_ast_insn {
   awsm_insn_type insn;
+  awsm_tok_location loc;
   awsm_ast_insn_infos info;
 } awsm_ast_insn;
 
@@ -56,6 +57,7 @@ typedef struct awsm_ast_code {
   chars name;
   uint64_t hash;
   awsm_ast_insns insn;
+  awsm_tok_location loc;
 } awsm_ast_code;
 
 ARENA_STUB(awsm_ast_code)
