@@ -1,5 +1,9 @@
 #include "cpu.h"
 
+#include <SDL3/SDL_render.h>
+#include <SDL3/SDL_surface.h>
+#include <SDL3/SDL_video.h>
+
 #include "ast.h"
 #include "insn.h"
 #include "util.h"
@@ -99,6 +103,13 @@ void awsm_cpu_run(awsm_cpu * cpu) {
     awsm_ast_code code = cpu->ast.code.items[cpu->reg[AWSM_INSN_BP]];
     if (cpu->reg[AWSM_INSN_IP] >= code.insn.count)
       awsm_fatal("cpu: advanced too far without exit");
+
+    if (cpu->window) {
+      SDL_Event event;
+      while (SDL_PollEvent(&event))
+        if (event.type == SDL_EVENT_QUIT)
+          goto die;
+    }
 
     awsm_ast_insn insn = code.insn.items[cpu->reg[AWSM_INSN_IP]++];
     awsm_ast_insn_info * args = insn.info.items;
@@ -210,16 +221,19 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       switch (awsm_cpu_getval(cpu, args[0])) {
       case AWSM_INSN_EXIT:
         cpu->status = cpu->reg[AWSM_INSN_R0];
-        return;
+        goto die;
       case AWSM_INSN_ZGET: {
-        FILE * fp = cpu->args.files.items[cpu->reg[AWSM_INSN_R1]].fp;
         uint16_t addr = cpu->reg[AWSM_INSN_R2];
         uint16_t max = cpu->reg[AWSM_INSN_R3];
         uint16_t len = 0;
 
         if (max > 0) {
           int ch;
-          while (len < max - 1 && (ch = fgetc(fp)) != EOF && ch != '\n') {
+          while (
+              len < max - 1 &&
+              (ch = fgetc(cpu->args.files.items[cpu->reg[AWSM_INSN_R1]].fp)) !=
+                  EOF &&
+              ch != '\n') {
             cpu->ram[addr + len] = (uint16_t)ch;
             len++;
           }
@@ -230,17 +244,48 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         break;
       }
       case AWSM_INSN_ZPUT: {
-        FILE * fp = cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp;
         for (uint16_t a = cpu->reg[AWSM_INSN_R1]; cpu->ram[a]; a++)
-          fputc(cpu->ram[a], fp);
+          fputc(cpu->ram[a], cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp);
         break;
       }
+      case AWSM_INSN_INIT:
+        if (cpu->window)
+          break;
+        SDL_Init(SDL_INIT_VIDEO);
+        SDL_CreateWindowAndRenderer(
+            "AWSM Window (256x128, 8-bit color, 4x scaled)", 256 * 4, 128 * 4,
+            0, &cpu->window, &cpu->rend);
+        SDL_SetRenderLogicalPresentation(
+            cpu->rend, 256, 128, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+        cpu->text = SDL_CreateTexture(cpu->rend, SDL_PIXELFORMAT_RGB332,
+                                      SDL_TEXTUREACCESS_STREAMING, 256, 128);
+        SDL_SetTextureScaleMode(cpu->text, SDL_SCALEMODE_NEAREST);
+        break;
+      case AWSM_INSN_REND:
+        if (!cpu->window)
+          break;
+        SDL_UpdateTexture(cpu->text, NULL, cpu->ram + 32768, 256);
+        SDL_RenderClear(cpu->rend);
+        SDL_RenderTexture(cpu->rend, cpu->text, NULL, NULL);
+        SDL_RenderPresent(cpu->rend);
+        break;
       default:
-        printf("int %u\n", cpu->reg[AWSM_INSN_R0]);
+        awsm_fatalf("cpu: invalid interrupt: %u",
+                    awsm_cpu_getval(cpu, args[0]));
       }
       break;
     default:
       awsm_fatal("invariant reached");
     }
   }
+
+die:
+  if (cpu->window) {
+    SDL_DestroyTexture(cpu->text);
+    SDL_DestroyRenderer(cpu->rend);
+    SDL_DestroyWindow(cpu->window);
+    SDL_Quit();
+  }
+
+  return;
 }

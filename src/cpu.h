@@ -1,6 +1,7 @@
 #ifndef AWSM_CPU_H
 #define AWSM_CPU_H
 
+#include <SDL3/SDL.h>
 #include <stdbool.h>
 
 #include "args.h"
@@ -26,6 +27,10 @@ typedef struct awsm_cpu {
 
   Arena * arena;
   int status;
+
+  SDL_Window * window;
+  SDL_Renderer * rend;
+  SDL_Texture * text;
 } awsm_cpu;
 
 void awsm_cpu_lnk(awsm_cpu * cpu);
