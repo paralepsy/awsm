@@ -1,8 +1,6 @@
 #include "cpu.h"
 
-#include <SDL3/SDL_render.h>
-#include <SDL3/SDL_surface.h>
-#include <SDL3/SDL_video.h>
+#include <SDL3/SDL.h>
 
 #include "ast.h"
 #include "insn.h"
@@ -111,13 +109,6 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       } else
         awsm_fatalf("cpu[%s:%zu:%zu]: entered empty block without exit",
                     code.loc.file, code.loc.line, code.loc.col);
-    }
-
-    if (cpu->window) {
-      SDL_Event event;
-      while (SDL_PollEvent(&event))
-        if (event.type == SDL_EVENT_QUIT)
-          goto die;
     }
 
     awsm_ast_insn insn = code.insn.items[cpu->reg[AWSM_INSN_IP]++];
@@ -261,23 +252,59 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       case AWSM_INSN_INIT:
         if (cpu->window)
           break;
-        SDL_Init(SDL_INIT_VIDEO);
-        SDL_CreateWindowAndRenderer(
-            "AWSM Window (256x128, 8-bit color, 4x scaled)", 256 * 4, 128 * 4,
-            0, &cpu->window, &cpu->rend);
-        SDL_SetRenderLogicalPresentation(
-            cpu->rend, 256, 128, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
-        cpu->text = SDL_CreateTexture(cpu->rend, SDL_PIXELFORMAT_RGB332,
-                                      SDL_TEXTUREACCESS_STREAMING, 256, 128);
-        SDL_SetTextureScaleMode(cpu->text, SDL_SCALEMODE_NEAREST);
+        if (!SDL_Init(SDL_INIT_VIDEO))
+          awsm_fatalf("cpu: failed to init sdl3:\n\t\t%s", SDL_GetError());
+
+        if (!SDL_CreateWindowAndRenderer(
+                "AWSM Window (256x128, 8-bit color, 4x scaled)", 256 * 4,
+                128 * 4, 0, &cpu->window, &cpu->rend))
+          awsm_fatalf("cpu: failed to create sdl3 window and renderer:\n\t\t%s",
+                      SDL_GetError());
+
+        if (!SDL_SetRenderLogicalPresentation(
+                cpu->rend, 256, 128, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE))
+          awsm_fatalf(
+              "cpu: failed to set sdl3 renderer logical presentation:\n\t\t%s",
+              SDL_GetError());
+
+        if (!(cpu->text =
+                  SDL_CreateTexture(cpu->rend, SDL_PIXELFORMAT_RGB332,
+                                    SDL_TEXTUREACCESS_STREAMING, 256, 128)))
+          awsm_fatalf("cpu: failed to create sdl3 texture:\n\t\t%s",
+                      SDL_GetError());
+
+        if (!SDL_SetTextureScaleMode(cpu->text, SDL_SCALEMODE_NEAREST))
+          awsm_fatalf("cpu: failed to set sdl3 texture scale mode:\n\t\t%s",
+                      SDL_GetError());
         break;
       case AWSM_INSN_REND:
         if (!cpu->window)
           break;
-        SDL_UpdateTexture(cpu->text, NULL, cpu->ram + 32768, 256);
-        SDL_RenderClear(cpu->rend);
-        SDL_RenderTexture(cpu->rend, cpu->text, NULL, NULL);
-        SDL_RenderPresent(cpu->rend);
+
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+          if (event.type == SDL_EVENT_QUIT)
+            goto die;
+
+        if (!SDL_UpdateTexture(cpu->text, NULL, cpu->ram + 32768, 256))
+          awsm_fatalf("cpu: failed to update sdl3 texture:\n\t\t%s",
+                      SDL_GetError());
+        if (!SDL_RenderClear(cpu->rend))
+          awsm_fatalf("cpu: failed to clear sdl3 renderer:\n\t\t%s",
+                      SDL_GetError());
+        if (!SDL_RenderTexture(cpu->rend, cpu->text, NULL, NULL))
+          awsm_fatalf("cpu: failed to render sdl3 texture:\n\t\t%s",
+                      SDL_GetError());
+        if (!SDL_RenderPresent(cpu->rend))
+          awsm_fatalf("cpu: failed to present sdl3 renderer:\n\t\t%s",
+                      SDL_GetError());
+
+        static uint64_t last_tick = 0;
+        uint64_t now = SDL_GetTicks();
+        uint64_t elapsed = now - last_tick;
+        if (last_tick != 0 && elapsed < 16)
+          SDL_Delay(16 - elapsed);
+        last_tick = SDL_GetTicks();
         break;
       default:
         awsm_fatalf("cpu[%s:%zu:%zu]: invalid interrupt: %u", insn.loc.file,
