@@ -224,30 +224,30 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "r9", sizeof("r9"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_R9;
-        } else if (str.count == sizeof("ra") &&
-                   !memcmp(str.items, "ra", sizeof("ra"))) {
+        } else if (str.count == sizeof("v0") &&
+                   !memcmp(str.items, "v0", sizeof("v0"))) {
           tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_RA;
-        } else if (str.count == sizeof("ar") &&
-                   !memcmp(str.items, "ar", sizeof("ar"))) {
+          tok.data.reg = AWSM_INSN_V0;
+        } else if (str.count == sizeof("v1") &&
+                   !memcmp(str.items, "v1", sizeof("v1"))) {
           tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_AR;
-        } else if (str.count == sizeof("lr") &&
-                   !memcmp(str.items, "lr", sizeof("lr"))) {
+          tok.data.reg = AWSM_INSN_V1;
+        } else if (str.count == sizeof("v2") &&
+                   !memcmp(str.items, "v2", sizeof("v2"))) {
           tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_LR;
+          tok.data.reg = AWSM_INSN_V2;
         } else if (str.count == sizeof("bp") &&
                    !memcmp(str.items, "bp", sizeof("bp"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_BP;
-        } else if (str.count == sizeof("sp") &&
-                   !memcmp(str.items, "sp", sizeof("sp"))) {
-          tok.type = AWSM_TOK_REG;
-          tok.data.reg = AWSM_INSN_SP;
         } else if (str.count == sizeof("ip") &&
                    !memcmp(str.items, "ip", sizeof("ip"))) {
           tok.type = AWSM_TOK_REG;
           tok.data.reg = AWSM_INSN_IP;
+        } else if (str.count == sizeof("sp") &&
+                   !memcmp(str.items, "sp", sizeof("sp"))) {
+          tok.type = AWSM_TOK_REG;
+          tok.data.reg = AWSM_INSN_SP;
         } else if (str.count == sizeof("lod") &&
                    !memcmp(str.items, "lod", sizeof("lod"))) {
           tok.type = AWSM_TOK_INSN;

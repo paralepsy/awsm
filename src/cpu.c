@@ -304,14 +304,14 @@ void awsm_cpu_run(awsm_cpu * cpu) {
             uint16_t bit = awsm_cpu_sc2ev(event.key.scancode);
             if (event.key.repeat || !bit)
               break;
-            cpu->reg[AWSM_INSN_AR] |= bit;
+            cpu->reg[AWSM_INSN_V2] |= bit;
             break;
           }
           case SDL_EVENT_KEY_UP: {
             uint16_t bit = awsm_cpu_sc2ev(event.key.scancode);
             if (event.key.repeat || !bit)
               break;
-            cpu->reg[AWSM_INSN_AR] &= ~bit;
+            cpu->reg[AWSM_INSN_V2] &= ~bit;
             break;
           }
           default:
