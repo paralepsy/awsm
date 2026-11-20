@@ -13,7 +13,7 @@ typedef enum awsm_insn_reg {
   AWSM_INSN_R8,
   AWSM_INSN_R9,
   AWSM_INSN_RA,
-  AWSM_INSN_RB,
+  AWSM_INSN_AR,
   AWSM_INSN_LR,
   AWSM_INSN_BP,
   AWSM_INSN_SP,
@@ -48,6 +48,7 @@ typedef enum awsm_insn_int {
   AWSM_INSN_ZPUT,
   AWSM_INSN_INIT,
   AWSM_INSN_REND,
+  AWSM_INSN_READ
 } awsm_insn_int;
 
 #endif

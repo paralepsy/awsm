@@ -17,6 +17,17 @@ typedef struct awsm_cpu_sym {
 
 ARENA_STUB(awsm_cpu_sym)
 
+typedef enum awsm_cpu_action {
+  AWSM_CPU_W = 1 << 0,
+  AWSM_CPU_A = 1 << 1,
+  AWSM_CPU_S = 1 << 2,
+  AWSM_CPU_D = 1 << 3,
+  AWSM_CPU_ENT = 1 << 4,
+  AWSM_CPU_SHF = 1 << 5,
+  AWSM_CPU_TAB = 1 << 6,
+  AWSM_CPU_BAK = 1 << 7,
+} awsm_cpu_action;
+
 typedef struct awsm_cpu {
   awsm_cpu_syms syms;
   awsm_args args;

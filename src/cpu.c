@@ -92,6 +92,18 @@ static inline void awsm_cpu__ensure(awsm_ast_insn insn, size_t n,
                                     (info).i.lab.hash)                         \
                   : (awsm_fatal("cpu: invalid jump target"), (uint16_t)0)))
 
+#define awsm_cpu_sc2ev(sc)                                                     \
+  ((sc) == SDL_SCANCODE_W        ? AWSM_CPU_W                                  \
+   : (sc) == SDL_SCANCODE_S      ? AWSM_CPU_A                                  \
+   : (sc) == SDL_SCANCODE_A      ? AWSM_CPU_S                                  \
+   : (sc) == SDL_SCANCODE_D      ? AWSM_CPU_D                                  \
+   : (sc) == SDL_SCANCODE_RETURN ? AWSM_CPU_ENT                                \
+   : ((sc) == SDL_SCANCODE_LSHIFT || (sc) == SDL_SCANCODE_RSHIFT)              \
+       ? AWSM_CPU_SHF                                                          \
+   : (sc) == SDL_SCANCODE_TAB       ? AWSM_CPU_TAB                             \
+   : (sc) == SDL_SCANCODE_BACKSPACE ? AWSM_CPU_BAK                             \
+                                    : 0)
+
 void awsm_cpu_run(awsm_cpu * cpu) {
   cpu->reg[AWSM_INSN_BP] =
       awsm_cpu_getcod(cpu, sizeof("main"),
@@ -252,6 +264,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       case AWSM_INSN_INIT:
         if (cpu->window)
           break;
+
         if (!SDL_Init(SDL_INIT_VIDEO))
           awsm_fatalf("cpu: failed to init sdl3:\n\t\t%s", SDL_GetError());
 
@@ -276,15 +289,35 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         if (!SDL_SetTextureScaleMode(cpu->text, SDL_SCALEMODE_NEAREST))
           awsm_fatalf("cpu: failed to set sdl3 texture scale mode:\n\t\t%s",
                       SDL_GetError());
+
         break;
       case AWSM_INSN_REND:
         if (!cpu->window)
           break;
 
         SDL_Event event;
-        while (SDL_PollEvent(&event))
-          if (event.type == SDL_EVENT_QUIT)
+        while (SDL_PollEvent(&event)) {
+          switch (event.type) {
+          case SDL_EVENT_QUIT:
             goto die;
+          case SDL_EVENT_KEY_DOWN: {
+            uint16_t bit = awsm_cpu_sc2ev(event.key.scancode);
+            if (event.key.repeat || !bit)
+              break;
+            cpu->reg[AWSM_INSN_AR] |= bit;
+            break;
+          }
+          case SDL_EVENT_KEY_UP: {
+            uint16_t bit = awsm_cpu_sc2ev(event.key.scancode);
+            if (event.key.repeat || !bit)
+              break;
+            cpu->reg[AWSM_INSN_AR] &= ~bit;
+            break;
+          }
+          default:
+            break;
+          }
+        }
 
         if (!SDL_UpdateTexture(cpu->text, NULL, cpu->ram + 32768, 256))
           awsm_fatalf("cpu: failed to update sdl3 texture:\n\t\t%s",
