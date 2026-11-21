@@ -216,8 +216,9 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
             awsm_ast_expect(toks.items, &i,
                             (awsm_tok){.type = AWSM_TOK_SEMI, .capt = ";"});
 
-            awsm_ast_emit3(AWSM_INSN_XOR, dst, dst, dst);
-            awsm_ast_emit3(AWSM_INSN_ADD, dst, dst, val);
+            awsm_ast_emit3(
+                AWSM_INSN_ADD, dst, val,
+                ((awsm_ast_insn_info){.type = AWSM_AST_INSN_IMM, .i.imm = 0}));
             break;
           }
           case AWSM_INSN_CLL: {

@@ -363,7 +363,14 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
         }
 
         break;
-      } else if (isdigit(ch)) {
+      } else if (ch == '-' || isdigit(ch)) {
+        bool neg = ch == '-';
+        if (neg && !isdigit((ch = awsm_tok_next(file.fp, &loc, str_arena))))
+          awsm_fatalf(
+              "tok[%s:%zu:%zu]: expected digit after '-', got:\n\t\t%.*s",
+              loc.file, loc.line, loc.col, ch == EOF ? 3 : 1,
+              ch == EOF ? "EOF" : (char[]){ch});
+
         tok.data.num = ch - '0';
         while ((ch = awsm_tok_next(file.fp, &loc, str_arena)) != EOF) {
           if (isdigit(ch))
@@ -373,6 +380,9 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
             break;
           }
         }
+
+        if (neg)
+          tok.data.num = -tok.data.num;
         tok.type = AWSM_TOK_NUMBER;
         break;
       }
