@@ -21,7 +21,6 @@ ARENA_STUB(awsm_file)
 typedef struct awsm_args {
   awsm_files inputs;
   awsm_files files;
-  bool debug;
 } awsm_args;
 
 awsm_args awsm_args_parse(char ** argv, Arena * arena);

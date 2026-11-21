@@ -268,9 +268,20 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         if (!SDL_Init(SDL_INIT_VIDEO))
           awsm_fatalf("cpu: failed to init sdl3:\n\t\t%s", SDL_GetError());
 
+        int scale = 4;
+        SDL_Rect usable;
+        SDL_DisplayID disp = SDL_GetPrimaryDisplay();
+        if (disp && SDL_GetDisplayUsableBounds(disp, &usable)) {
+          int sx = usable.w / 256;
+          int sy = usable.h / 128;
+          int max_scale = (sx < sy) ? sx : sy;
+          if (max_scale > 1)
+            scale = max_scale - 1;
+        }
+
         if (!SDL_CreateWindowAndRenderer(
-                "AWSM Window (256x128, 8-bit color, 4x scaled)", 256 * 4,
-                128 * 4, 0, &cpu->window, &cpu->rend))
+                "AWSM Window (256x128, 8-bit RGB332)", 256 * scale, 128 * scale,
+                SDL_WINDOW_RESIZABLE, &cpu->window, &cpu->rend))
           awsm_fatalf("cpu: failed to create sdl3 window and renderer:\n\t\t%s",
                       SDL_GetError());
 
@@ -291,6 +302,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
                       SDL_GetError());
 
         break;
+
       case AWSM_INSN_REND:
         if (!cpu->window)
           break;
@@ -338,6 +350,22 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         if (last_tick != 0 && elapsed < 16)
           SDL_Delay(16 - elapsed);
         last_tick = SDL_GetTicks();
+        break;
+      case AWSM_INSN_DBUG:
+        clog(clog_debug,
+             "cpu[%s:%zu:%zu]: encountered debug interrupt, dumping "
+             "data:\n\tr0 = %u\n\tr1 = %u\n\tr2 = %u\n\tr3 = %u\n\tr4 = "
+             "%u\n\tr5 = %u\n\tr6 = %u\n\tr7 = %u\n\tr8 = %u\n\tr9 = %u\n\tv0 "
+             "= %u\n\tv1 = %u\n\tv2 = %u\n\tbp = %u\n\tip = %u\n\tsp = %u",
+             insn.loc.file, insn.loc.line, insn.loc.col, cpu->reg[AWSM_INSN_R0],
+             cpu->reg[AWSM_INSN_R1], cpu->reg[AWSM_INSN_R2],
+             cpu->reg[AWSM_INSN_R3], cpu->reg[AWSM_INSN_R4],
+             cpu->reg[AWSM_INSN_R5], cpu->reg[AWSM_INSN_R6],
+             cpu->reg[AWSM_INSN_R7], cpu->reg[AWSM_INSN_R8],
+             cpu->reg[AWSM_INSN_R9], cpu->reg[AWSM_INSN_V0],
+             cpu->reg[AWSM_INSN_V1], cpu->reg[AWSM_INSN_V2],
+             cpu->reg[AWSM_INSN_BP], cpu->reg[AWSM_INSN_IP],
+             cpu->reg[AWSM_INSN_SP]);
         break;
       default:
         awsm_fatalf("cpu[%s:%zu:%zu]: invalid interrupt: %u", insn.loc.file,

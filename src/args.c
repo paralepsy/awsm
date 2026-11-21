@@ -17,8 +17,6 @@ void awsm_args_help(char * prog) {
   puts("      print the version and exit");
   puts("  -h --help");
   puts("      print this message and exit");
-  puts("  -d --debug");
-  puts("      enable entering a debug console at breakpoints");
   puts("  -f --file <path>");
   puts("      make a file available to the program");
 }
@@ -48,8 +46,6 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
     } else if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) {
       awsm_args_help(prog);
       exit(EXIT_SUCCESS);
-    } else if (!strcmp(arg, "-d") || !strcmp(arg, "--debug")) {
-      args.debug = !args.debug;
     } else if (!strcmp(arg, "-f") || !strcmp(arg, "--file")) {
       if (!nxt)
         awsm_fatal("args: expected file path after -f --file");

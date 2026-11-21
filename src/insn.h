@@ -48,7 +48,8 @@ typedef enum awsm_insn_int {
   AWSM_INSN_ZPUT,
   AWSM_INSN_INIT,
   AWSM_INSN_REND,
-  AWSM_INSN_READ
+  AWSM_INSN_READ,
+  AWSM_INSN_DBUG
 } awsm_insn_int;
 
 #endif
