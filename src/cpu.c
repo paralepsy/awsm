@@ -15,17 +15,16 @@ void awsm_cpu_lnk(awsm_cpu * cpu) {
             .code = true, .addr = i, .hash = code.hash, .name = code.name}));
   }
 
-  uint16_t a = 0;
   for (uint16_t i = 0; i < cpu->ast.data.count; i++) {
     awsm_ast_data data = cpu->ast.data.items[i];
-    uint16_t oa = a;
+    uint16_t oa = cpu->reg[AWSM_INSN_SP];
 
     if (data.number) {
-      cpu->ram[a++] = data.info.num & 0xFF;
-      cpu->ram[a++] = (data.info.num >> 8) & 0xFF;
+      cpu->ram[cpu->reg[AWSM_INSN_SP]++] = data.info.num & 0xFF;
+      cpu->ram[cpu->reg[AWSM_INSN_SP]++] = (data.info.num >> 8) & 0xFF;
     } else {
       for (uint16_t j = 0; j < data.info.str.count; j++)
-        cpu->ram[a++] = data.info.str.items[j];
+        cpu->ram[cpu->reg[AWSM_INSN_SP]++] = data.info.str.items[j];
     }
 
     arena_da_append(
