@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "insn.h"
 #include "util.h"
 
 static awsm_tok_location awsm_prevloc;
@@ -324,6 +325,30 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "ret", sizeof("ret"))) {
           tok.type = AWSM_TOK_INSN;
           tok.data.insn = AWSM_INSN_RET;
+        } else if (str.count == sizeof("exit") &&
+                   !memcmp(str.items, "exit", sizeof("exit"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_EXIT;
+        } else if (str.count == sizeof("zget") &&
+                   !memcmp(str.items, "zget", sizeof("zget"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_ZGET;
+        } else if (str.count == sizeof("zput") &&
+                   !memcmp(str.items, "zput", sizeof("zput"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_ZPUT;
+        } else if (str.count == sizeof("init") &&
+                   !memcmp(str.items, "init", sizeof("init"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_INIT;
+        } else if (str.count == sizeof("rend") &&
+                   !memcmp(str.items, "rend", sizeof("rend"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_REND;
+        } else if (str.count == sizeof("dbug") &&
+                   !memcmp(str.items, "dbug", sizeof("dbug"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_DBUG;
         } else
           tok.type = AWSM_TOK_IDENT;
 
