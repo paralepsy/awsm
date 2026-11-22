@@ -32,11 +32,11 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
 
   awsm_args args = {0};
   arena_da_append(arena, &args.files,
-                  ((awsm_file){.id = "/dev/stdin", .fp = stdin}));
+                  ((awsm_file){.id = "stdin", .fp = stdin}));
   arena_da_append(arena, &args.files,
-                  ((awsm_file){.id = "/dev/stdout", .fp = stdout}));
+                  ((awsm_file){.id = "stdout", .fp = stdout}));
   arena_da_append(arena, &args.files,
-                  ((awsm_file){.id = "/dev/stderr", .fp = stderr}));
+                  ((awsm_file){.id = "stderr", .fp = stderr}));
 
   while ((arg = *argv++) != NULL) {
     nxt = *argv;
