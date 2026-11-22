@@ -1,6 +1,7 @@
 #include "cpu.h"
 
 #include <SDL3/SDL.h>
+#include <stdint.h>
 
 #include "ast.h"
 #include "insn.h"
@@ -33,22 +34,28 @@ void awsm_cpu_lnk(awsm_cpu * cpu) {
   }
 }
 
-static inline uint16_t awsm_cpu_resolv(awsm_cpu * cpu, size_t count,
-                                       uint64_t hash, bool code) {
+static inline uint16_t awsm_cpu_resolv(awsm_cpu * cpu, uint64_t hash, bool code,
+                                       awsm_tok_location loc, chars name) {
   for (uint16_t i = 0; i < cpu->syms.count; i++) {
     awsm_cpu_sym sym = cpu->syms.items[i];
-    if (sym.code == code && sym.name.count == count && sym.hash == hash)
+    if (sym.code == code && sym.name.count == name.count && sym.hash == hash)
       return sym.addr;
   }
 
-  awsm_fatalf("cpu: failed to resolve %s symbol with hash:\n\t\t%llu",
-              code ? "code" : "data", (unsigned long long)hash);
+  awsm_fatalf("cpu[%s:%zu:%zu]: failed to resolve %s symbol:\n\t\t%.*s",
+              loc.file, loc.line, loc.col, code ? "code" : "data", name.count,
+              name.items);
 }
 
-#define awsm_cpu_getcod(cpu, count, hash)                                      \
-  awsm_cpu_resolv((cpu), (count), (hash), true)
-#define awsm_cpu_getdat(cpu, count, hash)                                      \
-  awsm_cpu_resolv((cpu), (count), (hash), false)
+static inline uint16_t awsm_cpu_getcod(awsm_cpu * cpu, uint64_t hash,
+                                       awsm_tok_location loc, chars name) {
+  return awsm_cpu_resolv(cpu, hash, true, loc, name);
+}
+
+static inline uint16_t awsm_cpu_getdat(awsm_cpu * cpu, uint64_t hash,
+                                       awsm_tok_location loc, chars name) {
+  return awsm_cpu_resolv(cpu, hash, false, loc, name);
+}
 
 static inline void awsm_cpu__ensure(awsm_ast_insn insn, size_t n,
                                     const awsm_ast_insn_type * t) {
@@ -66,49 +73,82 @@ static inline void awsm_cpu__ensure(awsm_ast_insn insn, size_t n,
 }
 
 #define awsm_cpu_ensure(insn, ...)                                             \
-  awsm_cpu__ensure((insn),                                                     \
-                   (sizeof((const awsm_ast_insn_type[]){0, __VA_ARGS__}) /     \
-                    sizeof(awsm_ast_insn_type)) -                              \
-                       1,                                                      \
-                   ((const awsm_ast_insn_type[]){0, __VA_ARGS__}) + 1)
+  do {                                                                         \
+    const awsm_ast_insn_type _args[] = {0, __VA_ARGS__};                       \
+    awsm_cpu__ensure((insn), (sizeof(_args) / sizeof(_args[0])) - 1,           \
+                     _args + 1);                                               \
+  } while (0)
 
-#define awsm_cpu_getval(cpu, info)                                             \
-  ((uint16_t)((info).type == AWSM_AST_INSN_IMM   ? (info).i.imm                \
-              : (info).type == AWSM_AST_INSN_REG ? (cpu)->reg[(info).i.reg]    \
-              : (info).type == AWSM_AST_INSN_LAB                               \
-                  ? ((info).i.lab.code                                         \
-                         ? awsm_cpu_getcod((cpu), (info).i.lab.buf.count,      \
-                                           (info).i.lab.hash)                  \
-                         : awsm_cpu_getdat((cpu), (info).i.lab.buf.count,      \
-                                           (info).i.lab.hash))                 \
-                  : (awsm_fatal("cpu: invariant reached"), (uint16_t)0)))
+static inline uint16_t awsm_cpu_getval(awsm_cpu * cpu, awsm_ast_insn insn,
+                                       size_t idx) {
+  const awsm_ast_insn_info * info = &insn.info.items[idx];
 
-#define awsm_cpu_getjmp(cpu, info)                                             \
-  ((uint16_t)((info).type == AWSM_AST_INSN_IMM   ? (info).i.imm                \
-              : (info).type == AWSM_AST_INSN_REG ? (cpu)->reg[(info).i.reg]    \
-              : (info).type == AWSM_AST_INSN_LAB && (info).i.lab.code          \
-                  ? awsm_cpu_getcod((cpu), (info).i.lab.buf.count,             \
-                                    (info).i.lab.hash)                         \
-                  : (awsm_fatal("cpu: invalid jump target"), (uint16_t)0)))
+  switch (info->type) {
+  case AWSM_AST_INSN_IMM:
+    return (uint16_t)info->i.imm;
+  case AWSM_AST_INSN_REG:
+    return (uint16_t)cpu->reg[info->i.reg];
+  case AWSM_AST_INSN_LAB:
+    return (uint16_t)(info->i.lab.code
+                          ? awsm_cpu_getcod(cpu, info->i.lab.hash, insn.loc,
+                                            info->i.lab.buf)
+                          : awsm_cpu_getdat(cpu, info->i.lab.hash, insn.loc,
+                                            info->i.lab.buf));
+  default:
+    awsm_fatal("cpu: invariant reached");
+    return 0;
+  }
+}
 
-#define awsm_cpu_sc2ev(sc)                                                     \
-  ((sc) == SDL_SCANCODE_W        ? AWSM_CPU_W                                  \
-   : (sc) == SDL_SCANCODE_S      ? AWSM_CPU_A                                  \
-   : (sc) == SDL_SCANCODE_A      ? AWSM_CPU_S                                  \
-   : (sc) == SDL_SCANCODE_D      ? AWSM_CPU_D                                  \
-   : (sc) == SDL_SCANCODE_RETURN ? AWSM_CPU_ENT                                \
-   : ((sc) == SDL_SCANCODE_LSHIFT || (sc) == SDL_SCANCODE_RSHIFT)              \
-       ? AWSM_CPU_SHF                                                          \
-   : (sc) == SDL_SCANCODE_TAB       ? AWSM_CPU_TAB                             \
-   : (sc) == SDL_SCANCODE_BACKSPACE ? AWSM_CPU_BAK                             \
-                                    : 0)
+static inline uint16_t awsm_cpu_getjmp(awsm_cpu * cpu, awsm_ast_insn insn,
+                                       size_t idx) {
+  const awsm_ast_insn_info * info = &insn.info.items[idx];
+  switch (info->type) {
+  case AWSM_AST_INSN_IMM:
+    return (uint16_t)info->i.imm;
+  case AWSM_AST_INSN_REG:
+    return (uint16_t)cpu->reg[info->i.reg];
+  case AWSM_AST_INSN_LAB:
+    if (info->i.lab.code)
+      return (uint16_t)awsm_cpu_getcod(cpu, info->i.lab.hash, insn.loc,
+                                       info->i.lab.buf);
+  default:
+    awsm_fatal("cpu: invariant reached");
+    return 0;
+  }
+}
+
+static inline uint16_t awsm_cpu_sc2ev(SDL_Scancode sc) {
+  switch (sc) {
+  case SDL_SCANCODE_W:
+    return AWSM_CPU_W;
+  case SDL_SCANCODE_A:
+    return AWSM_CPU_A;
+  case SDL_SCANCODE_S:
+    return AWSM_CPU_S;
+  case SDL_SCANCODE_D:
+    return AWSM_CPU_D;
+  case SDL_SCANCODE_RETURN:
+    return AWSM_CPU_ENT;
+  case SDL_SCANCODE_LSHIFT:
+  case SDL_SCANCODE_RSHIFT:
+    return AWSM_CPU_SHF;
+  case SDL_SCANCODE_TAB:
+    return AWSM_CPU_TAB;
+  case SDL_SCANCODE_BACKSPACE:
+    return AWSM_CPU_BAK;
+  default:
+    return 0;
+  }
+}
 
 void awsm_cpu_run(awsm_cpu * cpu) {
-  cpu->reg[AWSM_INSN_BP] =
-      awsm_cpu_getcod(cpu, sizeof("main"),
-                      awsm_fnv1a64((chars){.items = "main",
-                                           .count = sizeof("main"),
-                                           .capacity = sizeof("main")}));
+  static chars main = {
+      .items = "main", .count = sizeof("main"), .capacity = sizeof("main")};
+
+  cpu->reg[AWSM_INSN_BP] = awsm_cpu_getcod(
+      cpu, awsm_fnv1a64(main),
+      ((awsm_tok_location){.file = "<global>", .line = 0, .col = 0}), main);
 
   while (true) {
     awsm_ast_code code = cpu->ast.code.items[cpu->reg[AWSM_INSN_BP]];
@@ -129,49 +169,49 @@ void awsm_cpu_run(awsm_cpu * cpu) {
     case AWSM_INSN_LOD:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
-      cpu->reg[args[0].i.reg] = cpu->ram[awsm_cpu_getval(cpu, args[1]) +
-                                         awsm_cpu_getval(cpu, args[2])];
+      cpu->reg[args[0].i.reg] = cpu->ram[awsm_cpu_getval(cpu, insn, 1) +
+                                         awsm_cpu_getval(cpu, insn, 2)];
       break;
     case AWSM_INSN_STR:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
-      cpu->ram[awsm_cpu_getval(cpu, args[0]) + awsm_cpu_getval(cpu, args[1])] =
-          awsm_cpu_getval(cpu, args[2]);
+      cpu->ram[awsm_cpu_getval(cpu, insn, 0) + awsm_cpu_getval(cpu, insn, 1)] =
+          awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_ADD:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) + awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) + awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_SUB:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) - awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) - awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_MUL:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) * awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) * awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_DIV:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_REG,
                       AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY);
-      if (!awsm_cpu_getval(cpu, args[3]))
+      if (!awsm_cpu_getval(cpu, insn, 3))
         awsm_fatalf("cpu[%s:%zu:%zu]: division by 0", insn.loc.file,
                     insn.loc.line, insn.loc.col);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[2]) / awsm_cpu_getval(cpu, args[3]);
+          awsm_cpu_getval(cpu, insn, 2) / awsm_cpu_getval(cpu, insn, 3);
       cpu->reg[args[1].i.reg] =
-          awsm_cpu_getval(cpu, args[2]) % awsm_cpu_getval(cpu, args[3]);
+          awsm_cpu_getval(cpu, insn, 2) % awsm_cpu_getval(cpu, insn, 3);
       break;
     case AWSM_INSN_SHF:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
-      uint16_t src1 = awsm_cpu_getval(cpu, args[1]);
-      int16_t src2 = awsm_cpu_getval(cpu, args[2]);
+      uint16_t src1 = awsm_cpu_getval(cpu, insn, 1);
+      int16_t src2 = awsm_cpu_getval(cpu, insn, 2);
       cpu->reg[args[0].i.reg] = src2 <= -16 || src2 >= 16 ? 0
                                 : src2 < 0 ? (uint16_t)(src1 << -src2)
                                            : (uint16_t)(src1 >> src2);
@@ -180,92 +220,108 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) & awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) & awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_ORR:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) | awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) | awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_XOR:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) ^ awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) ^ awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_EQQ:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) == awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) == awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_LTU:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->reg[args[0].i.reg] =
-          awsm_cpu_getval(cpu, args[1]) < awsm_cpu_getval(cpu, args[2]);
+          awsm_cpu_getval(cpu, insn, 1) < awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_LTS:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
-      cpu->reg[args[0].i.reg] = (int16_t)awsm_cpu_getval(cpu, args[1]) <
-                                (int16_t)awsm_cpu_getval(cpu, args[2]);
+      cpu->reg[args[0].i.reg] = (int16_t)awsm_cpu_getval(cpu, insn, 1) <
+                                (int16_t)awsm_cpu_getval(cpu, insn, 2);
       break;
     case AWSM_INSN_JIZ:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
-      if (!awsm_cpu_getval(cpu, args[0])) {
-        cpu->reg[AWSM_INSN_BP] = awsm_cpu_getjmp(cpu, args[1]);
-        cpu->reg[AWSM_INSN_IP] = awsm_cpu_getval(cpu, args[2]);
+      if (!awsm_cpu_getval(cpu, insn, 0)) {
+        cpu->reg[AWSM_INSN_BP] = awsm_cpu_getjmp(cpu, insn, 1);
+        cpu->reg[AWSM_INSN_IP] = awsm_cpu_getval(cpu, insn, 2);
       }
       break;
     case AWSM_INSN_JNZ:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
-      if (awsm_cpu_getval(cpu, args[0])) {
-        cpu->reg[AWSM_INSN_BP] = awsm_cpu_getjmp(cpu, args[1]);
-        cpu->reg[AWSM_INSN_IP] = awsm_cpu_getval(cpu, args[2]);
+      if (awsm_cpu_getval(cpu, insn, 0)) {
+        cpu->reg[AWSM_INSN_BP] = awsm_cpu_getjmp(cpu, insn, 1);
+        cpu->reg[AWSM_INSN_IP] = awsm_cpu_getval(cpu, insn, 2);
       }
       break;
     case AWSM_INSN_INT:
       awsm_cpu_ensure(insn, AWSM_AST_INSN_ANY);
-      switch (awsm_cpu_getval(cpu, args[0])) {
+      uint16_t val = awsm_cpu_getval(cpu, insn, 0);
+      switch (val) {
       case AWSM_INSN_EXIT:
         cpu->status = cpu->reg[AWSM_INSN_R0];
         goto die;
+      case AWSM_INSN_XGET:
       case AWSM_INSN_ZGET: {
-        uint16_t addr = cpu->reg[AWSM_INSN_R2];
-        uint16_t max = cpu->reg[AWSM_INSN_R3];
-        uint16_t len = 0;
+        bool x = val == AWSM_INSN_XGET;
+        cpu->reg[AWSM_INSN_R4] = 0;
 
-        if (max > 0) {
+        if (cpu->reg[AWSM_INSN_R2] > 0) {
           int ch = EOF;
+          uint16_t max =
+              x ? cpu->reg[AWSM_INSN_R2] : cpu->reg[AWSM_INSN_R2] - 1;
           while (
-              len < max - 1 &&
-              (ch = fgetc(cpu->args.files.items[cpu->reg[AWSM_INSN_R1]].fp)) !=
+              cpu->reg[AWSM_INSN_R4] < max &&
+              (ch = fgetc(cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp)) !=
                   EOF &&
               ch != '\n') {
-            cpu->ram[addr + len] = (uint16_t)ch;
-            len++;
+            cpu->ram[(uint16_t)(cpu->reg[AWSM_INSN_R1] +
+                                cpu->reg[AWSM_INSN_R4])] = (uint16_t)ch;
+            cpu->reg[AWSM_INSN_R4]++;
           }
-          cpu->ram[addr + len] = '\0';
+
+          if (!x)
+            cpu->ram[(uint16_t)(cpu->reg[AWSM_INSN_R1] +
+                                cpu->reg[AWSM_INSN_R4])] = '\0';
         }
 
-        cpu->reg[AWSM_INSN_R0] = len;
         break;
       }
+      case AWSM_INSN_XPUT:
       case AWSM_INSN_ZPUT: {
-        for (uint16_t a = cpu->reg[AWSM_INSN_R1]; cpu->ram[a]; a++)
+        bool x = val == AWSM_INSN_XPUT;
+        for (uint16_t a = cpu->reg[AWSM_INSN_R1];
+             x ? (uint16_t)(a - cpu->reg[AWSM_INSN_R1]) < cpu->reg[AWSM_INSN_R2]
+               : cpu->ram[a];
+             a++)
           fputc(cpu->ram[a], cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp);
         break;
       }
+      case AWSM_INSN_INIX:
       case AWSM_INSN_INIT:
         if (cpu->window)
           break;
 
+        bool x = val == AWSM_INSN_INIX;
+
         if (!SDL_Init(SDL_INIT_VIDEO))
-          awsm_fatalf("cpu: failed to init sdl3:\n\t\t%s", SDL_GetError());
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to init sdl3:\n\t\t%s",
+                      insn.loc.file, insn.loc.line, insn.loc.col,
+                      SDL_GetError());
 
         int scale = 4;
         SDL_Rect usable;
@@ -279,29 +335,67 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         }
 
         if (!SDL_CreateWindowAndRenderer(
-                "AWSM Window (256x128, 8-bit RGB332)", 256 * scale, 128 * scale,
-                SDL_WINDOW_RESIZABLE, &cpu->window, &cpu->rend))
-          awsm_fatalf("cpu: failed to create sdl3 window and renderer:\n\t\t%s",
+                x ? "AWSM Window (256x128, 8-bit Indexed)"
+                  : "AWSM Window (256x128, 8-bit RGB332)",
+                256 * scale, 128 * scale, SDL_WINDOW_RESIZABLE, &cpu->window,
+                &cpu->rend))
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to create sdl3 window and "
+                      "renderer:\n\t\t%s",
+                      insn.loc.file, insn.loc.line, insn.loc.col,
                       SDL_GetError());
 
         if (!SDL_SetRenderLogicalPresentation(
                 cpu->rend, 256, 128, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE))
-          awsm_fatalf(
-              "cpu: failed to set sdl3 renderer logical presentation:\n\t\t%s",
-              SDL_GetError());
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to set sdl3 renderer logical "
+                      "presentation:\n\t\t%s",
+                      insn.loc.file, insn.loc.line, insn.loc.col,
+                      SDL_GetError());
 
-        if (!(cpu->text =
-                  SDL_CreateTexture(cpu->rend, SDL_PIXELFORMAT_RGB332,
-                                    SDL_TEXTUREACCESS_STREAMING, 256, 128)))
-          awsm_fatalf("cpu: failed to create sdl3 texture:\n\t\t%s",
+        if (!(cpu->text = SDL_CreateTexture(
+                  cpu->rend,
+                  x ? SDL_PIXELFORMAT_INDEX8 : SDL_PIXELFORMAT_RGB332,
+                  SDL_TEXTUREACCESS_STREAMING, 256, 128)))
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to create sdl3 texture:\n\t\t%s",
+                      insn.loc.file, insn.loc.line, insn.loc.col,
                       SDL_GetError());
 
         if (!SDL_SetTextureScaleMode(cpu->text, SDL_SCALEMODE_NEAREST))
-          awsm_fatalf("cpu: failed to set sdl3 texture scale mode:\n\t\t%s",
-                      SDL_GetError());
+          awsm_fatalf(
+              "cpu[%s:%zu:%zu]: failed to set sdl3 texture scale mode:\n\t\t%s",
+              insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
+
+        if (x) {
+          SDL_Palette * pal = SDL_CreatePalette(256);
+          if (!pal)
+            awsm_fatalf(
+                "cpu[%s:%zu:%zu]: failed to create sdl3 palette:\n\t\t%s",
+                insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
+
+          uint16_t start = cpu->reg[AWSM_INSN_R0];
+          SDL_Color colors[256];
+
+          for (int i = 0; i < 256; i++) {
+            uint8_t c = cpu->ram[start + i];
+            colors[i] = (SDL_Color){.r = ((c >> 5) & 0x07) * 255 / 7,
+                                    .g = ((c >> 2) & 0x07) * 255 / 7,
+                                    .b = (c & 0x03) * 85,
+                                    .a = 255};
+          }
+
+          if (!SDL_SetPaletteColors(pal, colors, 0, 256))
+            awsm_fatalf(
+                "cpu[%s:%zu:%zu]: failed to set sdl3 palette colors:\n\t\t%s",
+                insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
+
+          if (!SDL_SetTexturePalette(cpu->text, pal))
+            awsm_fatalf(
+                "cpu[%s:%zu:%zu]: failed to set sdl3 texture palette:\n\t\t%s",
+                insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
+
+          SDL_DestroyPalette(pal);
+        }
 
         break;
-
       case AWSM_INSN_REND:
         if (!cpu->window)
           break;
@@ -331,17 +425,21 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         }
 
         if (!SDL_UpdateTexture(cpu->text, NULL, cpu->ram + 32768, 256))
-          awsm_fatalf("cpu: failed to update sdl3 texture:\n\t\t%s",
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to update sdl3 texture:\n\t\t%s",
+                      insn.loc.file, insn.loc.line, insn.loc.col,
                       SDL_GetError());
         if (!SDL_RenderClear(cpu->rend))
-          awsm_fatalf("cpu: failed to clear sdl3 renderer:\n\t\t%s",
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to clear sdl3 renderer:\n\t\t%s",
+                      insn.loc.file, insn.loc.line, insn.loc.col,
                       SDL_GetError());
         if (!SDL_RenderTexture(cpu->rend, cpu->text, NULL, NULL))
-          awsm_fatalf("cpu: failed to render sdl3 texture:\n\t\t%s",
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to render sdl3 texture:\n\t\t%s",
+                      insn.loc.file, insn.loc.line, insn.loc.col,
                       SDL_GetError());
         if (!SDL_RenderPresent(cpu->rend))
-          awsm_fatalf("cpu: failed to present sdl3 renderer:\n\t\t%s",
-                      SDL_GetError());
+          awsm_fatalf(
+              "cpu[%s:%zu:%zu]: failed to present sdl3 renderer:\n\t\t%s",
+              insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
 
         static uint64_t last_tick = 0;
         uint64_t now = SDL_GetTicks();
@@ -368,7 +466,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         break;
       default:
         awsm_fatalf("cpu[%s:%zu:%zu]: invalid interrupt: %u", insn.loc.file,
-                    insn.loc.line, insn.loc.col, awsm_cpu_getval(cpu, args[0]));
+                    insn.loc.line, insn.loc.col, val);
       }
       break;
     default:

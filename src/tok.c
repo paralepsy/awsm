@@ -337,10 +337,22 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "zput", sizeof("zput"))) {
           tok.type = AWSM_TOK_NUMBER;
           tok.data.num = AWSM_INSN_ZPUT;
+        } else if (str.count == sizeof("xget") &&
+                   !memcmp(str.items, "xget", sizeof("xget"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_XGET;
+        } else if (str.count == sizeof("xput") &&
+                   !memcmp(str.items, "xput", sizeof("xput"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_XPUT;
         } else if (str.count == sizeof("init") &&
                    !memcmp(str.items, "init", sizeof("init"))) {
           tok.type = AWSM_TOK_NUMBER;
           tok.data.num = AWSM_INSN_INIT;
+        } else if (str.count == sizeof("inix") &&
+                   !memcmp(str.items, "inix", sizeof("inix"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_INSN_INIX;
         } else if (str.count == sizeof("rend") &&
                    !memcmp(str.items, "rend", sizeof("rend"))) {
           tok.type = AWSM_TOK_NUMBER;
