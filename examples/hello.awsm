@@ -1,0 +1,10 @@
+data.msg = "Hello, World!\n\0";
+
+code.main {
+  mov r0, @"stdout";
+  mov r1, data.msg;
+  int zput;
+
+  mov r0, 0;
+  int exit;
+}

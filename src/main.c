@@ -26,11 +26,7 @@ int main(int argc, char ** argv) {
   awsm_ast ast = awsm_ast_ify(toks, &immortal);
   arena_free(&mortal);
 
-  awsm_cpu cpu = {.ast = ast,
-                  .args = args,
-                  .arena = &immortal,
-                  .status = 0,
-                  .reg[AWSM_INSN_SP] = INT16_MAX};
+  awsm_cpu cpu = {.ast = ast, .args = args, .arena = &immortal, .status = 0};
   awsm_cpu_lnk(&cpu);
   awsm_cpu_run(&cpu);
 

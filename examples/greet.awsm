@@ -1,0 +1,42 @@
+data.msg = "What is your name? \0";
+data.grt = "Hello, \0";
+data.bng = "!\n\0";
+data.max = 64;
+
+code.main {
+  # print data.msg
+  mov r0, @"stdout";
+  mov r1, data.msg;
+  int zput;
+
+  # save previous value of sp before allocating space for 64 chars
+  mov r5, sp;
+  add sp, sp, data.max;
+
+  # r0 = stream, r1 = dest addr, r2 = max chars, r4 = chars read
+  mov r0, @"stdin";
+  mov r1, r5;
+  mov r2, data.max;
+  int zget;
+
+  # print data.grt
+  mov r0, @"stdout";
+  mov r1, data.grt;
+  int zput;
+
+  # print the input
+  mov r1, r5;
+  mov r2, data.max;
+  int xput;
+
+  # free input buffer
+  sub sp, sp, 64;
+
+  # print data.bng
+  mov r1, data.bng;
+  int zput;
+
+  # exit with 0
+  mov r0, 0;
+  int exit;
+}
