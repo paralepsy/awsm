@@ -26,8 +26,7 @@ code.main {
 
   # print the input
   mov r1, r5;
-  mov r2, data.max;
-  int xput;
+  int zput;
 
   # free input buffer
   sub sp, sp, 64;

@@ -278,43 +278,49 @@ void awsm_cpu_run(awsm_cpu * cpu) {
       case AWSM_INSN_XGET:
       case AWSM_INSN_ZGET: {
         bool x = val == AWSM_INSN_XGET;
-        cpu->reg[AWSM_INSN_R4] = 0;
+        uint16_t len = 0;
 
         if (cpu->reg[AWSM_INSN_R2] > 0) {
           int ch = EOF;
           uint16_t max =
               x ? cpu->reg[AWSM_INSN_R2] : cpu->reg[AWSM_INSN_R2] - 1;
           while (
-              cpu->reg[AWSM_INSN_R4] < max &&
+              len < max &&
               (ch = fgetc(cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp)) !=
                   EOF &&
               ch != '\n') {
-            cpu->ram[(uint16_t)(cpu->reg[AWSM_INSN_R1] +
-                                cpu->reg[AWSM_INSN_R4])] = (uint16_t)ch;
-            cpu->reg[AWSM_INSN_R4]++;
+            cpu->ram[(uint16_t)(cpu->reg[AWSM_INSN_R1] + len)] = (uint16_t)ch;
+            len++;
           }
 
           if (!x)
-            cpu->ram[(uint16_t)(cpu->reg[AWSM_INSN_R1] +
-                                cpu->reg[AWSM_INSN_R4])] = '\0';
+            cpu->ram[(uint16_t)(cpu->reg[AWSM_INSN_R1] + len)] = '\0';
         }
+
+        if (x)
+          cpu->reg[AWSM_INSN_R4] = len;
 
         break;
       }
       case AWSM_INSN_XPUT:
       case AWSM_INSN_ZPUT: {
         bool x = val == AWSM_INSN_XPUT;
-        for (uint16_t a = cpu->reg[AWSM_INSN_R1];
+        uint16_t a = cpu->reg[AWSM_INSN_R1];
+        for (;
              x ? (uint16_t)(a - cpu->reg[AWSM_INSN_R1]) < cpu->reg[AWSM_INSN_R2]
                : cpu->ram[a];
              a++)
           fputc(cpu->ram[a], cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp);
+        if (x)
+          cpu->reg[AWSM_INSN_R4] = a;
         break;
       }
       case AWSM_INSN_INIX:
       case AWSM_INSN_INIT:
         if (cpu->window)
-          break;
+          awsm_fatalf(
+              "cpu[%s:%zu:%zu]: tried to initialize graphics but already did",
+              insn.loc.file, insn.loc.line, insn.loc.col);
 
         bool x = val == AWSM_INSN_INIX;
 
@@ -398,7 +404,9 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         break;
       case AWSM_INSN_REND:
         if (!cpu->window)
-          break;
+          awsm_fatalf(
+              "cpu[%s:%zu:%zu]: tried to render graphics but didn't initialize",
+              insn.loc.file, insn.loc.line, insn.loc.col);
 
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
