@@ -14,7 +14,7 @@ code.fill_up {
   sub r0, r0, 1;
   int rend;
 
-  ltu r2, r0, 32767;
+  ltu r2, r0, 32768;
   jiz r2, code.fill_up, 0;
 
   ret;
@@ -23,7 +23,7 @@ code.fill_up {
 code.main {
   int init;
 
-  mov r0, 32767;
+  mov r0, 32768;
   mov r1, 255;
   cll code.fill_down;
 

@@ -1,0 +1,48 @@
+code.W {
+  sub r1, r1, 256;
+  jiz 0, code.loop, 6;
+}
+
+code.A {
+  sub r1, r1, 1;
+  jiz 0, code.loop, 8;
+}
+
+code.S {
+  add r1, r1, 256;
+  jiz 0, code.loop, 10;
+}
+
+code.D {
+  sub r1, r1, 1;
+  jiz 0, code.loop, 12;
+}
+
+code.loop {
+  int rend;
+  jiz v2, code.loop, 0;
+  mov r0, 0;
+  str r1, 0, 0;
+
+  and r0, v2, w;
+  jnz r0, code.W, 0;
+
+  and r0, v2, a;
+  jnz r0, code.A, 0;
+
+  and r0, v2, s;
+  jnz r0, code.S, 0;
+
+  and r0, v2, d;
+  add r1, r1, r0;
+
+  str r1, 0, 255;
+  jiz 0, code.loop, 0;
+}
+
+code.main {
+  int init;
+  mov r1, 32768;
+  str r1, 0, 255;
+  jiz 0, code.loop, 0;
+}
