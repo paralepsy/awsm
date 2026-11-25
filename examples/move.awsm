@@ -14,7 +14,7 @@ code.S {
 }
 
 code.D {
-  sub r1, r1, 1;
+  add r1, r1, 1;
   jiz 0, code.loop, 12;
 }
 
@@ -22,7 +22,7 @@ code.loop {
   int rend;
   jiz v2, code.loop, 0;
   mov r0, 0;
-  str r1, 0, 0;
+  str r1, 0, 96;
 
   and r0, v2, w;
   jnz r0, code.W, 0;
@@ -34,15 +34,15 @@ code.loop {
   jnz r0, code.S, 0;
 
   and r0, v2, d;
-  add r1, r1, r0;
+  jnz r0, code.D, 0;
 
-  str r1, 0, 255;
+  str r1, 0, 224;
   jiz 0, code.loop, 0;
 }
 
 code.main {
   int init;
   mov r1, 32768;
-  str r1, 0, 255;
+  str r1, 0, 224;
   jiz 0, code.loop, 0;
 }
