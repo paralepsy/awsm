@@ -23,7 +23,7 @@ code.fill_up {
 code.main {
   int init;
 
-  mov r0, 65000;
+  mov r0, 32767;
   mov r1, 255;
   cll code.fill_down;
 

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "cpu.h"
 #include "insn.h"
 #include "util.h"
 
@@ -361,6 +362,38 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "dbug", sizeof("dbug"))) {
           tok.type = AWSM_TOK_NUMBER;
           tok.data.num = AWSM_INSN_DBUG;
+        } else if (str.count == sizeof("w") &&
+                   !memcmp(str.items, "w", sizeof("w"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_W;
+        } else if (str.count == sizeof("a") &&
+                   !memcmp(str.items, "a", sizeof("a"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_A;
+        } else if (str.count == sizeof("s") &&
+                   !memcmp(str.items, "s", sizeof("s"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_S;
+        } else if (str.count == sizeof("d") &&
+                   !memcmp(str.items, "d", sizeof("d"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_D;
+        } else if (str.count == sizeof("ent") &&
+                   !memcmp(str.items, "ent", sizeof("ent"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_ENT;
+        } else if (str.count == sizeof("shf") &&
+                   !memcmp(str.items, "shf", sizeof("shf"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_SHF;
+        } else if (str.count == sizeof("tab") &&
+                   !memcmp(str.items, "tab", sizeof("tab"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_TAB;
+        } else if (str.count == sizeof("bak") &&
+                   !memcmp(str.items, "bak", sizeof("bak"))) {
+          tok.type = AWSM_TOK_NUMBER;
+          tok.data.num = AWSM_CPU_BAK;
         } else
           tok.type = AWSM_TOK_IDENT;
 
