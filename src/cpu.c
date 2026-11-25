@@ -173,7 +173,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
                                          awsm_cpu_getval(cpu, insn, 2)];
       break;
     case AWSM_INSN_STR:
-      awsm_cpu_ensure(insn, AWSM_AST_INSN_REG, AWSM_AST_INSN_ANY,
+      awsm_cpu_ensure(insn, AWSM_AST_INSN_ANY, AWSM_AST_INSN_ANY,
                       AWSM_AST_INSN_ANY);
       cpu->ram[awsm_cpu_getval(cpu, insn, 0) + awsm_cpu_getval(cpu, insn, 1)] =
           awsm_cpu_getval(cpu, insn, 2);

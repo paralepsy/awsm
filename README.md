@@ -2,6 +2,9 @@
 
 AWeSoMe fantasy assembly dialect, complete with graphics via sdl
 
+## architecture
+an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and the other 32 kib is for vram (256x128 screen). all data blocks are linked into sram starting at 0 before runtime. also the stack grows upwards. each byte in vram is an index into the palette, which is either the default rgb332 or a custom palette set by the user. for syntax examples see the `examples` directory in `main`.
+
 ## registers
 
 *NOTE*: "volatile" registers may be used as general purpose if certain functionality is unused.
@@ -18,8 +21,8 @@ AWeSoMe fantasy assembly dialect, complete with graphics via sdl
 | `r7` | caller 2                                                             |
 | `r8` | callee 1                                                             |
 | `r9` | callee 2                                                             |
-| `v0` | volatile 1 (clobbered by `CLL`/`RET`)                                |
-| `v1` | volatile 2 (clobbered by `CLL`/`RET`)                                |
+| `v0` | volatile 1 (clobbered by `cll`/`ret`)                                |
+| `v1` | volatile 2 (clobbered by `cll`/`ret`)                                |
 | `v2` | volatile 3 (used to store a bitmask of keypresses if graphics is on) |
 | `bp` | block pointer                                                        |
 | `ip` | instruction pointer                                                  |
@@ -27,12 +30,13 @@ AWeSoMe fantasy assembly dialect, complete with graphics via sdl
 
 ## instructions
 
-`any = reg | label | imm`
+*NOTE*: "pseudo" instructions are basically syntactic sugar for other ops.
+also, `any = reg | label | imm`
 
 | name  | operands                 | does                                                                                |
 |-------|--------------------------|-------------------------------------------------------------------------------------|
 | `lod` | `reg, any0, any1`        | `reg = ram[any0 + any1]`                                                            |
-| `str` | `reg, any0, any1`        | `ram[any0 + any1] = reg`                                                            |
+| `str` | `any0, any1, any2`       | `ram[any1 + any2] = any0`                                                           |
 | `add` | `reg, any0, any1`        | `reg = any0 + any1`                                                                 |
 | `sub` | `reg, any0, any1`        | `reg = any0 - any1`                                                                 |
 | `mul` | `reg, any0, any1`        | `reg = any0 * any1`                                                                 |
@@ -46,7 +50,10 @@ AWeSoMe fantasy assembly dialect, complete with graphics via sdl
 | `lts` | `reg, any0, any1`        | `reg = (int16_t)any0 < (int16_t)any1`                                               |
 | `jiz` | `any0, any1, any2`       | `any0 ? 0 : (bp = any1, ip = any2)`                                                 |
 | `jnz` | `any0, any1, any2`       | `any0 ? (bp = any1, ip = any2) : 0`                                                 |
-| `int` | `any`                    | see next                                                                            |
+| `int` | `any`                    | see heading "interrupts"                                                            |
+| `mov` | `reg, any`               | `reg = any` (pseudo)                                                                |
+| `cll` | `any`                    | `(ram[sp] = bp, ram[sp + 1] = ip + 1, sp += 2, bp = any, ip = 0)` (pseudo)          |
+| `ret` |                          | `(sp -= 2, bp = ram[sp], ip = ram[sp + 1])` (pseudo)                                |
 
 # interrupts
 | name   | operands     | does                                                                                                          |
