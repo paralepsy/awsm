@@ -1,6 +1,5 @@
 #include "cpu.h"
 
-#include <SDL3/SDL.h>
 #include <stdint.h>
 
 #include "ast.h"
@@ -118,6 +117,7 @@ static inline uint16_t awsm_cpu_getjmp(awsm_cpu * cpu, awsm_ast_insn insn,
   }
 }
 
+#ifdef AWSM_SDL
 static inline uint16_t awsm_cpu_sc2ev(SDL_Scancode sc) {
   switch (sc) {
   case SDL_SCANCODE_W:
@@ -141,6 +141,7 @@ static inline uint16_t awsm_cpu_sc2ev(SDL_Scancode sc) {
     return 0;
   }
 }
+#endif
 
 void awsm_cpu_run(awsm_cpu * cpu) {
   awsm_info("cpu: came into existence");
@@ -316,6 +317,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
           cpu->reg[AWSM_INSN_R4] = a;
         break;
       }
+#ifdef AWSM_SDL
       case AWSM_INSN_INIX:
       case AWSM_INSN_INIT:
         if (cpu->window)
@@ -462,6 +464,15 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         last_tick = SDL_GetTicks();
 
         break;
+#endif
+#ifndef AWSM_SDL
+      case AWSM_INSN_INIX:
+      case AWSM_INSN_INIT:
+      case AWSM_INSN_REND:
+        awsm_fatalf("cpu[%s:%zu:%zu]: this build of awsm does not support sdl3 "
+                    "graphics",
+                    insn.loc.file, insn.loc.line, insn.loc.col);
+#endif
       case AWSM_INSN_DBUG:
         awsm_debugf(
             "cpu[%s:%zu:%zu]: encountered debug interrupt, dumping "
@@ -489,6 +500,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
   }
 
 die:
+#ifdef AWSM_SDL
   if (cpu->window) {
     SDL_DestroyTexture(cpu->text);
     SDL_DestroyRenderer(cpu->rend);
@@ -496,6 +508,7 @@ die:
     SDL_Quit();
     awsm_debug("cpu: killed sdl3");
   }
+#endif
 
   awsm_infof("cpu: died with exit code %d", cpu->status);
   return;

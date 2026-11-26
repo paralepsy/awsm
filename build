@@ -5,9 +5,11 @@ shopt -s globstar nullglob
 [[ -v "SMALL" ]] && CFLAGS="${CFLAGS} -Os -s -Wl,--gc-sections"
 [[ -v "VFAST" ]] && CFLAGS="${CFLAGS} -O3"
 
+[[ ! -v NOSDL ]] && SDL="-lSDL3"
+[[ -v SDL ]] && CFLAGS="${CFLAGS} ${SDL} -DAWSM_SDL"
+
 : "${CC=clang}"
-: "${SDL=-lSDL3}"
-CFLAGS="${CFLAGS} ${SDL} -std=c99 -Wall -Wextra -Wpedantic -Wno-gnu-zero-variadic-macro-arguments -DAWSM_VERSION=\"1.0.0\""
+CFLAGS="${CFLAGS} -std=c99 -Wall -Wextra -Wpedantic -Wno-gnu-zero-variadic-macro-arguments -DAWSM_VERSION=\"1.0.0\""
 : "${FC=clang-format}"
 : "${FFLAGS=-i}"
 : "${TARGET=awsm}"
