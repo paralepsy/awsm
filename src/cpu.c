@@ -33,116 +33,6 @@ void awsm_cpu_lnk(awsm_cpu * cpu) {
   }
 }
 
-static inline uint16_t awsm_cpu_resolv(awsm_cpu * cpu, uint64_t hash, bool code,
-                                       awsm_tok_location loc, chars name) {
-  for (uint16_t i = 0; i < cpu->syms.count; i++) {
-    awsm_cpu_sym sym = cpu->syms.items[i];
-    if (sym.code == code && sym.name.count == name.count && sym.hash == hash)
-      return sym.addr;
-  }
-
-  awsm_fatalf("cpu[%s:%zu:%zu]: failed to resolve %s symbol:\n\t\t%.*s",
-              loc.file, loc.line, loc.col, code ? "code" : "data", name.count,
-              name.items);
-}
-
-static inline uint16_t awsm_cpu_getcod(awsm_cpu * cpu, uint64_t hash,
-                                       awsm_tok_location loc, chars name) {
-  return awsm_cpu_resolv(cpu, hash, true, loc, name);
-}
-
-static inline uint16_t awsm_cpu_getdat(awsm_cpu * cpu, uint64_t hash,
-                                       awsm_tok_location loc, chars name) {
-  return awsm_cpu_resolv(cpu, hash, false, loc, name);
-}
-
-static inline void awsm_cpu__ensure(awsm_ast_insn insn, size_t n,
-                                    const awsm_ast_insn_type * t) {
-  if (insn.insn != AWSM_INSN_INT && insn.info.count != n)
-    awsm_fatalf("cpu[%s:%zu:%zu]: invalid operand count: expected %zu, got %zu",
-                insn.loc.file, insn.loc.line, insn.loc.col, n, insn.info.count);
-
-  for (size_t i = 0; i < n; i++) {
-    if ((insn.info.items[i].type & t[i]) == 0) {
-      awsm_fatalf("cpu[%s:%zu:%zu]: operand %zu: expected mask 0x%x, got 0x%x",
-                  insn.loc.file, insn.loc.line, insn.loc.col, i, t[i],
-                  insn.info.items[i].type);
-    }
-  }
-}
-
-#define awsm_cpu_ensure(insn, ...)                                             \
-  do {                                                                         \
-    const awsm_ast_insn_type _args[] = {0, __VA_ARGS__};                       \
-    awsm_cpu__ensure((insn), (sizeof(_args) / sizeof(_args[0])) - 1,           \
-                     _args + 1);                                               \
-  } while (0)
-
-static inline uint16_t awsm_cpu_getval(awsm_cpu * cpu, awsm_ast_insn insn,
-                                       size_t idx) {
-  const awsm_ast_insn_info * info = &insn.info.items[idx];
-
-  switch (info->type) {
-  case AWSM_AST_INSN_IMM:
-    return (uint16_t)info->i.imm;
-  case AWSM_AST_INSN_REG:
-    return (uint16_t)cpu->reg[info->i.reg];
-  case AWSM_AST_INSN_LAB:
-    return (uint16_t)(info->i.lab.code
-                          ? awsm_cpu_getcod(cpu, info->i.lab.hash, insn.loc,
-                                            info->i.lab.buf)
-                          : awsm_cpu_getdat(cpu, info->i.lab.hash, insn.loc,
-                                            info->i.lab.buf));
-  default:
-    awsm_fatal("cpu: invariant reached");
-    return 0;
-  }
-}
-
-static inline uint16_t awsm_cpu_getjmp(awsm_cpu * cpu, awsm_ast_insn insn,
-                                       size_t idx) {
-  const awsm_ast_insn_info * info = &insn.info.items[idx];
-  switch (info->type) {
-  case AWSM_AST_INSN_IMM:
-    return (uint16_t)info->i.imm;
-  case AWSM_AST_INSN_REG:
-    return (uint16_t)cpu->reg[info->i.reg];
-  case AWSM_AST_INSN_LAB:
-    if (info->i.lab.code)
-      return (uint16_t)awsm_cpu_getcod(cpu, info->i.lab.hash, insn.loc,
-                                       info->i.lab.buf);
-  default:
-    awsm_fatal("cpu: invariant reached");
-    return 0;
-  }
-}
-
-#ifdef AWSM_SDL
-static inline uint16_t awsm_cpu_sc2ev(SDL_Scancode sc) {
-  switch (sc) {
-  case SDL_SCANCODE_W:
-    return AWSM_CPU_W;
-  case SDL_SCANCODE_A:
-    return AWSM_CPU_A;
-  case SDL_SCANCODE_S:
-    return AWSM_CPU_S;
-  case SDL_SCANCODE_D:
-    return AWSM_CPU_D;
-  case SDL_SCANCODE_RETURN:
-    return AWSM_CPU_ENT;
-  case SDL_SCANCODE_LSHIFT:
-  case SDL_SCANCODE_RSHIFT:
-    return AWSM_CPU_SHF;
-  case SDL_SCANCODE_TAB:
-    return AWSM_CPU_TAB;
-  case SDL_SCANCODE_BACKSPACE:
-    return AWSM_CPU_BAK;
-  default:
-    return 0;
-  }
-}
-#endif
-
 void awsm_cpu_run(awsm_cpu * cpu) {
   awsm_info("cpu: came into existence");
   chars main = {
@@ -404,6 +294,7 @@ void awsm_cpu_run(awsm_cpu * cpu) {
           SDL_DestroyPalette(pal);
         }
 
+        SDL_SetLogOutputFunction(awsm_sdl_log, NULL);
         awsm_debugf("cpu: birthed sdl3 with %s color palette",
                     x ? "custom" : "default");
 
