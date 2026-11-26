@@ -3,7 +3,41 @@
 AWeSoMe fantasy assembly dialect, complete with graphics via sdl
 
 ## architecture
-an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and the other 32 kib is for vram (256x128 screen). all data blocks are linked into sram starting at 0 before runtime. also the stack grows upwards. each byte in vram is an index into the palette, which is either the default rgb332 or a custom palette set by the user. for syntax examples see the `examples` directory in `main`.
+an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and the other 32 kib is for vram (256x128 screen). all data blocks are linked into sram starting at 0 before runtime. also the stack grows upwards. each byte in vram is an index into the palette, which is either the default rgb332 or a custom palette set by the user. for syntax and semantics examples see the `examples` directory in `main`.
+
+## quick start
+```sh
+./build b && ./awsm examples/hello.awsm
+```
+
+## build
+i unfortunately have a irrational hatred of build systems, so awsm uses a custom pure `sh` build script.
+
+the following environment variables are available:
+| name     | does                                                           |
+|----------|----------------------------------------------------------------|
+| `SDL`    | any extra flags for sdl3; defaults to `-lSDL3` if not `NOSDL`  |
+| `NOSDL`  | set to anything to disable the SDL variable and sdl3 support   |
+| `DEBUG`  | set to anything to enable ASan, UBSan, and debug symbols       |
+| `SMALL`  | set to anything to enable small binary optimizations           |
+| `VFAST`  | set to anything to enable heavy optimizations                  |
+| `CC`     | override C compiler; defaults to `clang`                       |
+| `CFLAGS` | add extra flags besides the core set (see the script for more) |
+| `FC`     | override C formatter; defaults to `clang-format`               |
+| `FFLAGS` | override formatter flags; defaults to `-i`                     |
+| `TARGET` | specify the name of the resulting binary                       |
+| `PREFIX` | specify where to install the binary                            |
+
+the following commands are available:
+| name              | does                               |
+|-------------------|------------------------------------|
+| `b, build`        | builds the project                 |
+| `c, clean`        | clean build artefacts              |
+| `i, install`      | install `TARGET` into `PREFIX`     |
+| `l, install_link` | symlink `TARGET` into `PREFIX`     |
+| `u, uninstall`    | remove `TARGET` from `PREFIX`      |
+| `g, genflags`     | generate a `compile_flags.txt`     |
+| `f, format`       | format all `.c` and `.h` files     |
 
 ## registers
 
@@ -55,11 +89,12 @@ also, `any = reg | label | imm`
 | `cll` | `any`                    | `(ram[sp] = bp, ram[sp + 1] = ip + 1, sp += 2, bp = any, ip = 0)` (pseudo)          |
 | `ret` |                          | `(sp -= 2, bp = ram[sp], ip = ram[sp + 1])` (pseudo)                                |
 
-# interrupts
+## interrupts
+
 | name   | operands     | does                                                                                                          |
 |--------|--------------|---------------------------------------------------------------------------------------------------------------|
 | `exit` | `r0`         | exit with code `r0`                                                                                           |
-| `xget` | `r0, r1, r2` | read a line of maximum `r2` bytes from address `r1` into stream `r0`, and write the characters read into `r4` |
+| `xget` | `r0, r1, r2` | read a line of maximum `r2` bytes into address `r1` from stream `r0`, and write the characters read into `r4` |
 | `zget` | `r0, r1, r2` | `xget`, but null terminated, and doesn't write to `r4`                                                        |
 | `xput` | `r0, r1, r2` | print `r2` characters from address `r1` to stream `r0`, and write the characters printed into `r4`            |
 | `zput` | `r0, r1`     | `xput`, but null terminated and doesn't write to `r4`                                                         |
