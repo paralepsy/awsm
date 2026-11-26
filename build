@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 shopt -s globstar nullglob
 
 [[ -v "DEBUG" ]] && CFLAGS="${CFLAGS} -fsanitize=address,undefined -g -O1 -DAWSM_DEBUG"
