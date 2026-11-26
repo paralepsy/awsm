@@ -38,6 +38,7 @@ static inline awsm_tok awsm_ast_expect(awsm_tok * toks, size_t * i,
 }
 
 awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
+  awsm_info("ast: came into existence");
   arena_da_append(arena, &toks,
                   ((awsm_tok){.type = AWSM_TOK_EOF, .capt = "EOF"}));
   awsm_ast ast = {0};
@@ -354,5 +355,7 @@ awsm_ast awsm_ast_ify(awsm_toks toks, Arena * arena) {
     }
   }
 
+  awsm_infof("ast: died after parsing %u code blocks and %u data blocks\n",
+             ast.code.count, ast.data.count);
   return ast;
 }

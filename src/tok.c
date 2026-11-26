@@ -106,6 +106,8 @@ chars awsm_tok_string(FILE * fp, awsm_tok_location * loc, Arena * str_arena,
 
 void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                   Arena * tok_arena, Arena * str_arena, Arena * tmp_arena) {
+  awsm_info("tok: came into existence");
+
   int ch = EOF;
   awsm_file file = args.inputs.items[idx];
   awsm_tok_location loc = {file.id, 1, 1};
@@ -440,4 +442,6 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
     awsm_captbuf = (chars){0};
     arena_da_append(tok_arena, toks, tok);
   }
+
+  awsm_infof("tok: died after parsing %u tokens\n", toks->count);
 }

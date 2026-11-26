@@ -4,7 +4,7 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 
-#include "args.h"
+#include "arg.h"
 #include "ast.h"
 #include "util.h"
 

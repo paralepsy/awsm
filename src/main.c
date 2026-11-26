@@ -3,13 +3,13 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#include "args.h"
+#include "arg.h"
 #include "ast.h"
 #include "cpu.h"
 #include "tok.h"
 #include "util.h"
 
-uint8_t priority = CLOG_PRIORITY_NONE;
+uint8_t priority = CLOG_PRIORITY_WARN;
 
 int main(int argc, char ** argv) {
   (void)argc;

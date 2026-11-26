@@ -1,4 +1,4 @@
-#include "args.h"
+#include "arg.h"
 
 #include <errno.h>
 #include <stdlib.h>
@@ -25,9 +25,11 @@ void awsm_args_help(char * prog) {
 }
 
 awsm_args awsm_args_parse(char ** argv, Arena * arena) {
+  awsm_info("arg: came into existence");
+
   char * prog = argv[0];
   if (!prog)
-    awsm_fatal("args: encountered invalid argument vector");
+    awsm_fatal("arg: encountered invalid argument vector");
 
   argv++;
   char * arg = NULL;
@@ -51,20 +53,22 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
       exit(EXIT_SUCCESS);
     } else if (!strcmp(arg, "-f") || !strcmp(arg, "--file")) {
       if (!nxt)
-        awsm_fatal("args: expected file path after -f --file");
+        awsm_fatal("arg: expected file path after -f --file");
       awsm_file file = {.id = nxt, .fp = fopen(nxt, "r+")};
       if (!file.fp)
-        awsm_fatalf("args: could not open file:\n\t\t%s\n\t%s", nxt,
+        awsm_fatalf("arg: could not open file:\n\t\t%s\n\t%s", nxt,
                     strerror(errno));
       for (size_t i = 0; i < args.files.count; i++)
         if (!strcmp(args.files.items[i].id, file.id))
-          awsm_fatalf("args: file is already open\n\t\t%s", file.id);
+          awsm_fatalf("arg: file is already open\n\t\t%s", file.id);
       arena_da_append(arena, &args.files, file);
       argv++;
     } else if (!strcmp(arg, "-l") || !strcmp(arg, "--logging")) {
       if (!nxt)
         awsm_fatal(
-            "args: expected string representing level after -l --logging");
+            "arg: expected string representing level after -l --logging");
+
+      int oldprio = priority;
 
       if (!strcmp(nxt, "none"))
         priority = CLOG_PRIORITY_NONE;
@@ -78,24 +82,28 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
         priority = CLOG_PRIORITY_ERROR;
       else
         awsm_fatalf(
-            "args: expected level string after -l --logging, got:\n\t\t%s",
-            nxt);
+            "arg: expected level string after -l --logging, got:\n\t\t%s", nxt);
+
+      if (oldprio < CLOG_PRIORITY_INFO)
+        awsm_info("arg: came into existence");
 
       argv++;
     } else {
       awsm_file file = {.id = arg, .fp = fopen(arg, "r+")};
       if (!file.fp)
-        awsm_fatalf("args: could not open input file:\n\t\t%s\n\t%s", file.id,
+        awsm_fatalf("arg: could not open input file:\n\t\t%s\n\t%s", file.id,
                     strerror(errno));
       for (size_t i = 0; i < args.inputs.count; i++)
         if (!strcmp(args.inputs.items[i].id, file.id))
-          awsm_fatalf("args: input file is already open:\n\t\t%s", file.id);
+          awsm_fatalf("arg: input file is already open:\n\t\t%s", file.id);
       arena_da_append(arena, &args.inputs, file);
     }
   }
 
   if (!args.inputs.items)
-    awsm_fatal("args: no input files were provided");
+    awsm_fatal("arg: no input files were provided");
 
+  awsm_infof("arg: died after parsing %u files and %u inputs\n",
+             args.files.count, args.inputs.count);
   return args;
 }

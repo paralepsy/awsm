@@ -16,14 +16,18 @@ extern uint8_t priority;
 
 ARENA_STUB(char)
 
+#define awsm_debug(format) clogp(clog_debug, priority, format)
+#define awsm_debugf(format, ...)                                               \
+  clogp(clog_debug, priority, format, __VA_ARGS__)
+
+#define awsm_info(format) clogp(clog_info, priority, format)
+#define awsm_infof(format, ...) clogp(clog_info, priority, format, __VA_ARGS__)
+
 #define awsm_fatal(format)                                                     \
   (clogp(clog_error, priority, format), exit(EXIT_FAILURE))
 
 #define awsm_fatalf(format, ...)                                               \
-  do {                                                                         \
-    clogp(clog_error, priority, format, __VA_ARGS__);                          \
-    exit(EXIT_FAILURE);                                                        \
-  } while (0)
+  (clogp(clog_error, priority, format, __VA_ARGS__), exit(EXIT_FAILURE))
 
 static inline uint64_t awsm_fnv1a64(chars s) {
   uint64_t h = 0xcbf29ce484222325ULL;

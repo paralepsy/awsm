@@ -143,7 +143,8 @@ static inline uint16_t awsm_cpu_sc2ev(SDL_Scancode sc) {
 }
 
 void awsm_cpu_run(awsm_cpu * cpu) {
-  static chars main = {
+  awsm_info("cpu: came into existence");
+  chars main = {
       .items = "main", .count = sizeof("main"), .capacity = sizeof("main")};
 
   cpu->reg[AWSM_INSN_BP] = awsm_cpu_getcod(
@@ -401,6 +402,9 @@ void awsm_cpu_run(awsm_cpu * cpu) {
           SDL_DestroyPalette(pal);
         }
 
+        awsm_debugf("cpu: birthed sdl3 with %s color palette",
+                    x ? "custom" : "default");
+
         break;
       case AWSM_INSN_REND:
         if (!cpu->window)
@@ -452,25 +456,27 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         static uint64_t last_tick = 0;
         uint64_t now = SDL_GetTicks();
         uint64_t elapsed = now - last_tick;
+
         if (last_tick != 0 && elapsed < 16)
           SDL_Delay(16 - elapsed);
         last_tick = SDL_GetTicks();
+
         break;
       case AWSM_INSN_DBUG:
-        clogp(clog_debug, priority,
-              "cpu[%s:%zu:%zu]: encountered debug interrupt, dumping "
-              "data:\n\tr0 = %u\n\tr1 = %u\n\tr2 = %u\n\tr3 = %u\n\tr4 = "
-              "%u\n\tr5 = %u\n\tr6 = %u\n\tr7 = %u\n\tr8 = %u\n\tr9 = %u\n\tv0 "
-              "= %u\n\tv1 = %u\n\tv2 = %u\n\tbp = %u\n\tip = %u\n\tsp = %u",
-              insn.loc.file, insn.loc.line, insn.loc.col,
-              cpu->reg[AWSM_INSN_R0], cpu->reg[AWSM_INSN_R1],
-              cpu->reg[AWSM_INSN_R2], cpu->reg[AWSM_INSN_R3],
-              cpu->reg[AWSM_INSN_R4], cpu->reg[AWSM_INSN_R5],
-              cpu->reg[AWSM_INSN_R6], cpu->reg[AWSM_INSN_R7],
-              cpu->reg[AWSM_INSN_R8], cpu->reg[AWSM_INSN_R9],
-              cpu->reg[AWSM_INSN_V0], cpu->reg[AWSM_INSN_V1],
-              cpu->reg[AWSM_INSN_V2], cpu->reg[AWSM_INSN_BP],
-              cpu->reg[AWSM_INSN_IP], cpu->reg[AWSM_INSN_SP]);
+        awsm_debugf(
+            "cpu[%s:%zu:%zu]: encountered debug interrupt, dumping "
+            "data:\n\tr0 = %u\n\tr1 = %u\n\tr2 = %u\n\tr3 = %u\n\tr4 = "
+            "%u\n\tr5 = %u\n\tr6 = %u\n\tr7 = %u\n\tr8 = %u\n\tr9 = %u\n\tv0 "
+            "= %u\n\tv1 = %u\n\tv2 = %u\n\tbp = %u\n\tip = %u\n\tsp = %u",
+            insn.loc.file, insn.loc.line, insn.loc.col, cpu->reg[AWSM_INSN_R0],
+            cpu->reg[AWSM_INSN_R1], cpu->reg[AWSM_INSN_R2],
+            cpu->reg[AWSM_INSN_R3], cpu->reg[AWSM_INSN_R4],
+            cpu->reg[AWSM_INSN_R5], cpu->reg[AWSM_INSN_R6],
+            cpu->reg[AWSM_INSN_R7], cpu->reg[AWSM_INSN_R8],
+            cpu->reg[AWSM_INSN_R9], cpu->reg[AWSM_INSN_V0],
+            cpu->reg[AWSM_INSN_V1], cpu->reg[AWSM_INSN_V2],
+            cpu->reg[AWSM_INSN_BP], cpu->reg[AWSM_INSN_IP],
+            cpu->reg[AWSM_INSN_SP]);
         break;
       default:
         awsm_fatalf("cpu[%s:%zu:%zu]: invalid interrupt: %u", insn.loc.file,
@@ -488,7 +494,9 @@ die:
     SDL_DestroyRenderer(cpu->rend);
     SDL_DestroyWindow(cpu->window);
     SDL_Quit();
+    awsm_debug("cpu: killed sdl3");
   }
 
+  awsm_infof("cpu: died with exit code %d", cpu->status);
   return;
 }
