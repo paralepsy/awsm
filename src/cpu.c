@@ -457,20 +457,20 @@ void awsm_cpu_run(awsm_cpu * cpu) {
         last_tick = SDL_GetTicks();
         break;
       case AWSM_INSN_DBUG:
-        clog(clog_debug,
-             "cpu[%s:%zu:%zu]: encountered debug interrupt, dumping "
-             "data:\n\tr0 = %u\n\tr1 = %u\n\tr2 = %u\n\tr3 = %u\n\tr4 = "
-             "%u\n\tr5 = %u\n\tr6 = %u\n\tr7 = %u\n\tr8 = %u\n\tr9 = %u\n\tv0 "
-             "= %u\n\tv1 = %u\n\tv2 = %u\n\tbp = %u\n\tip = %u\n\tsp = %u",
-             insn.loc.file, insn.loc.line, insn.loc.col, cpu->reg[AWSM_INSN_R0],
-             cpu->reg[AWSM_INSN_R1], cpu->reg[AWSM_INSN_R2],
-             cpu->reg[AWSM_INSN_R3], cpu->reg[AWSM_INSN_R4],
-             cpu->reg[AWSM_INSN_R5], cpu->reg[AWSM_INSN_R6],
-             cpu->reg[AWSM_INSN_R7], cpu->reg[AWSM_INSN_R8],
-             cpu->reg[AWSM_INSN_R9], cpu->reg[AWSM_INSN_V0],
-             cpu->reg[AWSM_INSN_V1], cpu->reg[AWSM_INSN_V2],
-             cpu->reg[AWSM_INSN_BP], cpu->reg[AWSM_INSN_IP],
-             cpu->reg[AWSM_INSN_SP]);
+        clogp(clog_debug, priority,
+              "cpu[%s:%zu:%zu]: encountered debug interrupt, dumping "
+              "data:\n\tr0 = %u\n\tr1 = %u\n\tr2 = %u\n\tr3 = %u\n\tr4 = "
+              "%u\n\tr5 = %u\n\tr6 = %u\n\tr7 = %u\n\tr8 = %u\n\tr9 = %u\n\tv0 "
+              "= %u\n\tv1 = %u\n\tv2 = %u\n\tbp = %u\n\tip = %u\n\tsp = %u",
+              insn.loc.file, insn.loc.line, insn.loc.col,
+              cpu->reg[AWSM_INSN_R0], cpu->reg[AWSM_INSN_R1],
+              cpu->reg[AWSM_INSN_R2], cpu->reg[AWSM_INSN_R3],
+              cpu->reg[AWSM_INSN_R4], cpu->reg[AWSM_INSN_R5],
+              cpu->reg[AWSM_INSN_R6], cpu->reg[AWSM_INSN_R7],
+              cpu->reg[AWSM_INSN_R8], cpu->reg[AWSM_INSN_R9],
+              cpu->reg[AWSM_INSN_V0], cpu->reg[AWSM_INSN_V1],
+              cpu->reg[AWSM_INSN_V2], cpu->reg[AWSM_INSN_BP],
+              cpu->reg[AWSM_INSN_IP], cpu->reg[AWSM_INSN_SP]);
         break;
       default:
         awsm_fatalf("cpu[%s:%zu:%zu]: invalid interrupt: %u", insn.loc.file,

@@ -9,6 +9,8 @@
 #include "tok.h"
 #include "util.h"
 
+uint8_t priority = CLOG_PRIORITY_NONE;
+
 int main(int argc, char ** argv) {
   (void)argc;
   Arena immortal = {0}, mortal = {0}, demortal = {0};

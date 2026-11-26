@@ -1,8 +1,12 @@
 #ifndef AWSM_UTIL_H
 #define AWSM_UTIL_H
 
+#include <stdint.h>
+
 #include "arena.h" // IWYU pragma: export
 #include "clog.h"  // IWYU pragma: export
+
+extern uint8_t priority;
 
 #define ARENA_STUB(T)                                                          \
   typedef struct T##s {                                                        \
@@ -12,11 +16,12 @@
 
 ARENA_STUB(char)
 
-#define awsm_fatal(format) (clog(clog_error, format), exit(EXIT_FAILURE))
+#define awsm_fatal(format)                                                     \
+  (clogp(clog_error, priority, format), exit(EXIT_FAILURE))
 
 #define awsm_fatalf(format, ...)                                               \
   do {                                                                         \
-    clog(clog_error, format, __VA_ARGS__);                                     \
+    clogp(clog_error, priority, format, __VA_ARGS__);                          \
     exit(EXIT_FAILURE);                                                        \
   } while (0)
 

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "clog.h"
 #include "util.h"
 
 void awsm_args_version(void) { puts("awsm " AWSM_VERSION); }
@@ -19,6 +20,8 @@ void awsm_args_help(char * prog) {
   puts("      print this message and exit");
   puts("  -f --file <path>");
   puts("      make a file available to the program");
+  puts("  -l --logging <none|debug|info|warn|error>");
+  puts("      specify the verbosity of logging, defaults to warn");
 }
 
 awsm_args awsm_args_parse(char ** argv, Arena * arena) {
@@ -57,6 +60,27 @@ awsm_args awsm_args_parse(char ** argv, Arena * arena) {
         if (!strcmp(args.files.items[i].id, file.id))
           awsm_fatalf("args: file is already open\n\t\t%s", file.id);
       arena_da_append(arena, &args.files, file);
+      argv++;
+    } else if (!strcmp(arg, "-l") || !strcmp(arg, "--logging")) {
+      if (!nxt)
+        awsm_fatal(
+            "args: expected string representing level after -l --logging");
+
+      if (!strcmp(nxt, "none"))
+        priority = CLOG_PRIORITY_NONE;
+      else if (!strcmp(nxt, "debug"))
+        priority = CLOG_PRIORITY_DEBUG;
+      else if (!strcmp(nxt, "info"))
+        priority = CLOG_PRIORITY_INFO;
+      else if (!strcmp(nxt, "warn"))
+        priority = CLOG_PRIORITY_WARN;
+      else if (!strcmp(nxt, "error"))
+        priority = CLOG_PRIORITY_ERROR;
+      else
+        awsm_fatalf(
+            "args: expected level string after -l --logging, got:\n\t\t%s",
+            nxt);
+
       argv++;
     } else {
       awsm_file file = {.id = arg, .fp = fopen(arg, "r+")};
