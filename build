@@ -19,7 +19,7 @@ if [ -z "${NOVID-}" ]; then
 fi
 
 : "${CC:=clang}"
-CFLAGS="${CFLAGS:-} -std=gnu99 -Wall -Wextra -Wpedantic -Wno-gnu-zero-variadic-macro-arguments -DAWSM_VERSION=\"1.0.0\""
+CFLAGS="${CFLAGS:-} -std=gnu99 -Wall -Wextra -Wpedantic -Wno-gnu-zero-variadic-macro-arguments -DAWSM_VERSION=\"2.0.0\""
 : "${FC:=clang-format}"
 : "${FFLAGS:=-i}"
 : "${TARGET:=awsm}"

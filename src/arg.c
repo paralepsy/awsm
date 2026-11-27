@@ -11,7 +11,7 @@ void awsm_args_version(void) { puts("awsm " AWSM_VERSION); }
 
 void awsm_args_help(char * prog) {
   awsm_args_version();
-  puts("AWeSoMe fantasy assembly dialect, complete with graphics");
+  puts("AWeSoMe and extremely small fantasy console with minimalist graphics");
 
   printf("\n%s [flags] <inputs>\n", prog);
   puts("  -v --version");

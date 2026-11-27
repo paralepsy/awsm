@@ -1,6 +1,6 @@
 # awsm
 
-AWeSoMe and extremely small fantasy assembly dialect, complete with graphics
+AWeSoMe and extremely small fantasy console with minimalist graphics
 
 ## architecture
 an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and the other 32 kib is for vram (256x128 screen). all data blocks are linked into sram starting at 0 before runtime. also the stack grows upwards. each byte in vram is an index into the palette, which is either the default rgb332 or a custom palette set by the user. for syntax and semantics examples see the `examples` directory in `main`.
