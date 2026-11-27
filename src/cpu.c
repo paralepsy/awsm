@@ -1,10 +1,21 @@
-#include "cpu.h"
+#ifdef AWSM_VID
+  #include "fenster.h"
+#endif
 
 #include <stdint.h>
 
 #include "ast.h"
+#include "cpu.h"
 #include "insn.h"
 #include "util.h"
+
+#ifdef AWSM_VID
+  #ifndef AWSM_CPU_FPS
+    #define AWSM_CPU_FPS 60
+  #endif
+
+  #define AWSM_CPU_TARGMS (1000 / (AWSM_CPU_FPS))
+#endif
 
 void awsm_cpu_lnk(awsm_cpu * cpu) {
   for (uint16_t i = 0; i < cpu->ast.code.count; i++) {
@@ -14,6 +25,8 @@ void awsm_cpu_lnk(awsm_cpu * cpu) {
         ((awsm_cpu_sym){
             .code = true, .addr = i, .hash = code.hash, .name = code.name}));
   }
+
+  cpu->ram = arena_alloc(cpu->arena, AWSM_CPU_RAM);
 
   for (uint16_t i = 0; i < cpu->ast.data.count; i++) {
     awsm_ast_data data = cpu->ast.data.items[i];
@@ -207,162 +220,95 @@ void awsm_cpu_run(awsm_cpu * cpu) {
           cpu->reg[AWSM_INSN_R4] = a;
         break;
       }
-#ifdef AWSM_SDL
+#ifdef AWSM_VID
       case AWSM_INSN_INIX:
       case AWSM_INSN_INIT:
-        if (cpu->window)
+        if (cpu->vid.buf)
           awsm_fatalf(
               "cpu[%s:%zu:%zu]: tried to initialize graphics but already did",
               insn.loc.file, insn.loc.line, insn.loc.col);
 
         bool x = val == AWSM_INSN_INIX;
 
-        if (!SDL_Init(SDL_INIT_VIDEO))
-          awsm_fatalf("cpu[%s:%zu:%zu]: failed to init sdl3:\n\t\t%s",
-                      insn.loc.file, insn.loc.line, insn.loc.col,
-                      SDL_GetError());
+        cpu->vid.buf = arena_alloc(
+            cpu->arena, AWSM_CPU_RWIDTH * AWSM_CPU_RHEIGHT * sizeof(uint32_t));
 
-        int scale = 4;
-        SDL_Rect usable;
-        SDL_DisplayID disp = SDL_GetPrimaryDisplay();
-        if (disp && SDL_GetDisplayUsableBounds(disp, &usable)) {
-          int sx = usable.w / 256;
-          int sy = usable.h / 128;
-          int max_scale = (sx < sy) ? sx : sy;
-          if (max_scale > 1)
-            scale = max_scale - 1;
+        if (fenster_open(&cpu->vid))
+          awsm_fatalf("cpu[%s:%zu:%zu]: failed to init graphics", insn.loc.file,
+                      insn.loc.line, insn.loc.col);
+
+        for (int i = 0; i < 256; i++) {
+          uint8_t * p = x ? (cpu->ram + cpu->reg[AWSM_INSN_R0] + i * 3) : NULL;
+          uint32_t r = p ? p[0] : (i >> 5) * 255 / 7;
+          uint32_t g = p ? p[1] : ((i >> 2) & 7) * 255 / 7;
+          uint32_t b = p ? p[2] : (i & 3) * 85;
+          cpu->palette[i] = (r << 16) | (g << 8) | b;
         }
 
-        if (!SDL_CreateWindowAndRenderer(
-                x ? "AWSM Window (256x128, 8-bit Indexed)"
-                  : "AWSM Window (256x128, 8-bit RGB332)",
-                256 * scale, 128 * scale, SDL_WINDOW_RESIZABLE, &cpu->window,
-                &cpu->rend))
-          awsm_fatalf("cpu[%s:%zu:%zu]: failed to create sdl3 window and "
-                      "renderer:\n\t\t%s",
-                      insn.loc.file, insn.loc.line, insn.loc.col,
-                      SDL_GetError());
-
-        if (!SDL_SetRenderLogicalPresentation(
-                cpu->rend, 256, 128, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE))
-          awsm_fatalf("cpu[%s:%zu:%zu]: failed to set sdl3 renderer logical "
-                      "presentation:\n\t\t%s",
-                      insn.loc.file, insn.loc.line, insn.loc.col,
-                      SDL_GetError());
-
-        if (!(cpu->text = SDL_CreateTexture(
-                  cpu->rend,
-                  x ? SDL_PIXELFORMAT_INDEX8 : SDL_PIXELFORMAT_RGB332,
-                  SDL_TEXTUREACCESS_STREAMING, 256, 128)))
-          awsm_fatalf("cpu[%s:%zu:%zu]: failed to create sdl3 texture:\n\t\t%s",
-                      insn.loc.file, insn.loc.line, insn.loc.col,
-                      SDL_GetError());
-
-        if (!SDL_SetTextureScaleMode(cpu->text, SDL_SCALEMODE_NEAREST))
-          awsm_fatalf(
-              "cpu[%s:%zu:%zu]: failed to set sdl3 texture scale mode:\n\t\t%s",
-              insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
-
-        if (x) {
-          SDL_Palette * pal = SDL_CreatePalette(256);
-          if (!pal)
-            awsm_fatalf(
-                "cpu[%s:%zu:%zu]: failed to create sdl3 palette:\n\t\t%s",
-                insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
-
-          uint16_t start = cpu->reg[AWSM_INSN_R0];
-          SDL_Color colors[256];
-
-          for (int i = 0; i < 256; i++) {
-            uint8_t c = cpu->ram[start + i];
-            colors[i] = (SDL_Color){.r = ((c >> 5) & 0x07) * 255 / 7,
-                                    .g = ((c >> 2) & 0x07) * 255 / 7,
-                                    .b = (c & 0x03) * 85,
-                                    .a = 255};
-          }
-
-          if (!SDL_SetPaletteColors(pal, colors, 0, 256))
-            awsm_fatalf(
-                "cpu[%s:%zu:%zu]: failed to set sdl3 palette colors:\n\t\t%s",
-                insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
-
-          if (!SDL_SetTexturePalette(cpu->text, pal))
-            awsm_fatalf(
-                "cpu[%s:%zu:%zu]: failed to set sdl3 texture palette:\n\t\t%s",
-                insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
-
-          SDL_DestroyPalette(pal);
-        }
-
-        SDL_SetLogOutputFunction(awsm_sdl_log, NULL);
-        awsm_debugf("cpu: birthed sdl3 with %s color palette",
-                    x ? "custom" : "default");
+        awsm_debug("cpu: birthed graphics");
 
         break;
       case AWSM_INSN_REND:
-        if (!cpu->window)
+        if (!cpu->vid.buf)
           awsm_fatalf(
               "cpu[%s:%zu:%zu]: tried to render graphics but didn't initialize",
               insn.loc.file, insn.loc.line, insn.loc.col);
 
-        SDL_Event event;
-        while (SDL_PollEvent(&event)) {
-          switch (event.type) {
-          case SDL_EVENT_QUIT:
-            goto die;
-          case SDL_EVENT_KEY_DOWN: {
-            uint16_t bit = awsm_cpu_sc2ev(event.key.scancode);
-            if (event.key.repeat || !bit)
-              break;
-            cpu->reg[AWSM_INSN_V2] |= bit;
-            break;
-          }
-          case SDL_EVENT_KEY_UP: {
-            uint16_t bit = awsm_cpu_sc2ev(event.key.scancode);
-            if (event.key.repeat || !bit)
-              break;
-            cpu->reg[AWSM_INSN_V2] &= ~bit;
-            break;
-          }
-          default:
-            break;
+        for (int y = 0; y < AWSM_CPU_HEIGHT; y++) {
+          uint8_t * src_row = (cpu->ram + AWSM_CPU_WIDTH * AWSM_CPU_HEIGHT) +
+                              (y * AWSM_CPU_WIDTH);
+          int dst_y = y * AWSM_CPU_SCALE;
+
+          for (int x = 0; x < AWSM_CPU_WIDTH; x++) {
+            uint32_t color = cpu->palette[src_row[x]];
+            int dst_x = x * AWSM_CPU_SCALE;
+
+            for (int dy = 0; dy < AWSM_CPU_SCALE; dy++) {
+              uint32_t * dst_row =
+                  cpu->vid.buf + ((dst_y + dy) * AWSM_CPU_RWIDTH) + dst_x;
+              dst_row[0] = color;
+              dst_row[1] = color;
+              dst_row[2] = color;
+              dst_row[3] = color;
+            }
           }
         }
 
-        if (!SDL_UpdateTexture(cpu->text, NULL, cpu->ram + 32768, 256))
-          awsm_fatalf("cpu[%s:%zu:%zu]: failed to update sdl3 texture:\n\t\t%s",
-                      insn.loc.file, insn.loc.line, insn.loc.col,
-                      SDL_GetError());
-        if (!SDL_RenderClear(cpu->rend))
-          awsm_fatalf("cpu[%s:%zu:%zu]: failed to clear sdl3 renderer:\n\t\t%s",
-                      insn.loc.file, insn.loc.line, insn.loc.col,
-                      SDL_GetError());
-        if (!SDL_RenderTexture(cpu->rend, cpu->text, NULL, NULL))
-          awsm_fatalf("cpu[%s:%zu:%zu]: failed to render sdl3 texture:\n\t\t%s",
-                      insn.loc.file, insn.loc.line, insn.loc.col,
-                      SDL_GetError());
-        if (!SDL_RenderPresent(cpu->rend))
-          awsm_fatalf(
-              "cpu[%s:%zu:%zu]: failed to present sdl3 renderer:\n\t\t%s",
-              insn.loc.file, insn.loc.line, insn.loc.col, SDL_GetError());
+        if (fenster_loop(&cpu->vid))
+          goto die;
 
-        static uint64_t last_tick = 0;
-        uint64_t now = SDL_GetTicks();
-        uint64_t elapsed = now - last_tick;
+        cpu->reg[AWSM_INSN_V2] = 0;
+        if (cpu->vid.keys['W'])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_W;
+        if (cpu->vid.keys['A'])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_A;
+        if (cpu->vid.keys['S'])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_S;
+        if (cpu->vid.keys['D'])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_D;
+        if (cpu->vid.keys['\n'])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_ENT;
+        if (cpu->vid.keys[' '])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_SPC;
+        if (cpu->vid.keys['\t'])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_TAB;
+        if (cpu->vid.keys['\b'])
+          cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_BAK;
 
-        if (last_tick != 0 && elapsed < 16)
-          SDL_Delay(16 - elapsed);
-        last_tick = SDL_GetTicks();
+        int64_t now = fenster_time();
+        int64_t elapsed = now - cpu->last_frame;
+        if (cpu->last_frame && elapsed < AWSM_CPU_TARGMS)
+          fenster_sleep(AWSM_CPU_TARGMS - elapsed);
+        cpu->last_frame = fenster_time();
 
         break;
-#endif
-#ifndef AWSM_SDL
+#else
       case AWSM_INSN_INIX:
       case AWSM_INSN_INIT:
       case AWSM_INSN_REND:
-        awsm_fatalf("cpu[%s:%zu:%zu]: this build of awsm does not support sdl3 "
-                    "graphics",
-                    insn.loc.file, insn.loc.line, insn.loc.col);
+        awsm_fatalf(
+            "cpu[%s:%zu:%zu]: this build of awsm does not support graphics",
+            insn.loc.file, insn.loc.line, insn.loc.col);
 #endif
       case AWSM_INSN_DBUG:
         awsm_debugf(
@@ -391,13 +337,10 @@ void awsm_cpu_run(awsm_cpu * cpu) {
   }
 
 die:
-#ifdef AWSM_SDL
-  if (cpu->window) {
-    SDL_DestroyTexture(cpu->text);
-    SDL_DestroyRenderer(cpu->rend);
-    SDL_DestroyWindow(cpu->window);
-    SDL_Quit();
-    awsm_debug("cpu: killed sdl3");
+#ifdef AWSM_VID
+  if (cpu->vid.buf) {
+    fenster_close(&cpu->vid);
+    awsm_debug("cpu: killed graphics");
   }
 #endif
 

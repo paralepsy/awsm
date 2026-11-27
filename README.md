@@ -1,6 +1,6 @@
 # awsm
 
-AWeSoMe fantasy assembly dialect, complete with graphics via sdl
+AWeSoMe and extremely small fantasy assembly dialect, complete with graphics
 
 ## architecture
 an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and the other 32 kib is for vram (256x128 screen). all data blocks are linked into sram starting at 0 before runtime. also the stack grows upwards. each byte in vram is an index into the palette, which is either the default rgb332 or a custom palette set by the user. for syntax and semantics examples see the `examples` directory in `main`.
@@ -11,13 +11,12 @@ an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and 
 ```
 
 ## build
-i unfortunately have a irrational hatred of build systems, so awsm uses a custom pure `sh` build script.
+i unfortunately have a irrational hatred of build systems, so awsm uses a custom pure `sh` build script. also, building requires `git` and a C99 compiler capable of GNU extensions (like `gcc` or `clang`).
 
 the following environment variables are available:
 | name     | does                                                           |
 |----------|----------------------------------------------------------------|
-| `SDL`    | any extra flags for sdl3; defaults to `-lSDL3` if not `NOSDL`  |
-| `NOSDL`  | set to anything to disable the SDL variable and sdl3 support   |
+| `NOVID`  | set to anything to disable graphics support                    |
 | `DEBUG`  | set to anything to enable ASan, UBSan, and debug symbols       |
 | `SMALL`  | set to anything to enable small binary optimizations           |
 | `VFAST`  | set to anything to enable heavy optimizations                  |
@@ -29,15 +28,15 @@ the following environment variables are available:
 | `PREFIX` | specify where to install the binary                            |
 
 the following commands are available:
-| name              | does                               |
-|-------------------|------------------------------------|
-| `b, build`        | builds the project                 |
-| `c, clean`        | clean build artefacts              |
-| `i, install`      | install `TARGET` into `PREFIX`     |
-| `l, install_link` | symlink `TARGET` into `PREFIX`     |
-| `u, uninstall`    | remove `TARGET` from `PREFIX`      |
-| `g, genflags`     | generate a `compile_flags.txt`     |
-| `f, format`       | format all `.c` and `.h` files     |
+| name              | does                                       |
+|-------------------|--------------------------------------------|
+| `b, build`        | install dependencies and build the project |
+| `c, clean`        | clean build artefacts                      |
+| `i, install`      | install `TARGET` into `PREFIX`             |
+| `l, install_link` | symlink `TARGET` into `PREFIX`             |
+| `u, uninstall`    | remove `TARGET` from `PREFIX`              |
+| `g, genflags`     | generate a `compile_flags.txt`             |
+| `f, format`       | format all `.c` and `.h` files             |
 
 ## registers
 

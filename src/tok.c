@@ -384,10 +384,10 @@ void awsm_tok_ify(awsm_args args, size_t idx, awsm_toks * toks,
                    !memcmp(str.items, "ent", sizeof("ent"))) {
           tok.type = AWSM_TOK_NUMBER;
           tok.data.num = AWSM_CPU_ENT;
-        } else if (str.count == sizeof("shf") &&
-                   !memcmp(str.items, "shf", sizeof("shf"))) {
+        } else if (str.count == sizeof("spc") &&
+                   !memcmp(str.items, "spc", sizeof("spc"))) {
           tok.type = AWSM_TOK_NUMBER;
-          tok.data.num = AWSM_CPU_SHF;
+          tok.data.num = AWSM_CPU_SPC;
         } else if (str.count == sizeof("tab") &&
                    !memcmp(str.items, "tab", sizeof("tab"))) {
           tok.type = AWSM_TOK_NUMBER;

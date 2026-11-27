@@ -7,8 +7,23 @@
 #include "ast.h"
 #include "util.h"
 
-#ifdef AWSM_SDL
-  #include <SDL3/SDL.h>
+#define AWSM_CPU_WIDTH 256
+#define AWSM_CPU_HEIGHT 128
+#define AWSM_CPU_RAM (AWSM_CPU_WIDTH * AWSM_CPU_HEIGHT * 2)
+
+#ifdef AWSM_VID
+  #ifndef FENSTER_HEADER
+    #define FENSTER_HEADER
+  #endif
+
+  #include "fenster.h"
+
+  #ifndef AWSM_CPU_SCALE
+    #define AWSM_CPU_SCALE 4
+  #endif
+
+  #define AWSM_CPU_RWIDTH (AWSM_CPU_WIDTH * AWSM_CPU_SCALE)
+  #define AWSM_CPU_RHEIGHT (AWSM_CPU_HEIGHT * AWSM_CPU_SCALE)
 #endif
 
 typedef struct awsm_cpu_sym {
@@ -26,7 +41,7 @@ typedef enum awsm_cpu_action {
   AWSM_CPU_S = 1 << 2,
   AWSM_CPU_D = 1 << 3,
   AWSM_CPU_ENT = 1 << 4,
-  AWSM_CPU_SHF = 1 << 5,
+  AWSM_CPU_SPC = 1 << 5,
   AWSM_CPU_TAB = 1 << 6,
   AWSM_CPU_BAK = 1 << 7,
 } awsm_cpu_action;
@@ -36,73 +51,22 @@ typedef struct awsm_cpu {
   awsm_args args;
   awsm_ast ast;
 
-  uint8_t ram[32768 + 256 * 128];
+  uint8_t * ram;
   uint16_t reg[16];
+  int64_t last_frame;
 
   Arena * arena;
   int status;
 
-#ifdef AWSM_SDL
-  SDL_Window * window;
-  SDL_Renderer * rend;
-  SDL_Texture * text;
+#ifdef AWSM_VID
+  struct fenster vid;
+  uint32_t palette[256];
 #endif
 } awsm_cpu;
 
 void awsm_cpu_lnk(awsm_cpu * cpu);
 
 void awsm_cpu_run(awsm_cpu * cpu);
-
-#ifdef AWSM_SDL
-static inline void awsm_sdl_log(void * userdata, int category,
-                                SDL_LogPriority prio, const char * msg) {
-  (void)userdata;
-  (void)category;
-  switch (prio) {
-  case SDL_LOG_PRIORITY_TRACE:
-  case SDL_LOG_PRIORITY_VERBOSE:
-  case SDL_LOG_PRIORITY_DEBUG:
-    awsm_debugf("sdl: %s", msg);
-    break;
-  case SDL_LOG_PRIORITY_INFO:
-    awsm_infof("sdl: %s", msg);
-    break;
-  case SDL_LOG_PRIORITY_WARN:
-    clogp(clog_warn, priority, "sdl: %s", msg);
-    break;
-  case SDL_LOG_PRIORITY_ERROR:
-  case SDL_LOG_PRIORITY_CRITICAL:
-    clogp(clog_error, priority, "sdl: %s", msg);
-    break;
-  default:
-    break;
-  }
-}
-
-static inline uint16_t awsm_cpu_sc2ev(SDL_Scancode sc) {
-  switch (sc) {
-  case SDL_SCANCODE_W:
-    return AWSM_CPU_W;
-  case SDL_SCANCODE_A:
-    return AWSM_CPU_A;
-  case SDL_SCANCODE_S:
-    return AWSM_CPU_S;
-  case SDL_SCANCODE_D:
-    return AWSM_CPU_D;
-  case SDL_SCANCODE_RETURN:
-    return AWSM_CPU_ENT;
-  case SDL_SCANCODE_LSHIFT:
-  case SDL_SCANCODE_RSHIFT:
-    return AWSM_CPU_SHF;
-  case SDL_SCANCODE_TAB:
-    return AWSM_CPU_TAB;
-  case SDL_SCANCODE_BACKSPACE:
-    return AWSM_CPU_BAK;
-  default:
-    return 0;
-  }
-}
-#endif
 
 static inline uint16_t awsm_cpu_resolv(awsm_cpu * cpu, uint64_t hash, bool code,
                                        awsm_tok_location loc, chars name) {

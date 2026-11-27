@@ -28,7 +28,16 @@ int main(int argc, char ** argv) {
   awsm_ast ast = awsm_ast_ify(toks, &immortal);
   arena_free(&mortal);
 
-  awsm_cpu cpu = {.ast = ast, .args = args, .arena = &immortal, .status = 0};
+  awsm_cpu cpu = {.ast = ast,
+                  .args = args,
+                  .arena = &immortal,
+                  .status = 0,
+#ifdef AWSM_VID
+                  .vid = {.title = "AWSM Window (4x scaled 256x128 RGB332)",
+                          .width = AWSM_CPU_RWIDTH,
+                          .height = AWSM_CPU_RHEIGHT}
+#endif
+  };
   awsm_cpu_lnk(&cpu);
   awsm_cpu_run(&cpu);
 
