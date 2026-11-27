@@ -69,7 +69,7 @@ for arg in "$@"; do
     build|b)
       fetch_dep "src/clog.h" "https://codeberg.org/paralepsy/clog" "clog.h"
       fetch_dep "src/arena.h" "https://github.com/tsoding/arena" "arena.h"
-      [ -z "${NOVID-}" ] && fetch_dep "src/fenster.h" "https://github.com/zserge/fenster" "fenster.h"
+      [ -z "${NOVID-}" ] && fetch_dep "src/fenster.h" "https://codeberg.org/paralepsy/fenster" "fenster.h"
 
       ${CC} ${CFLAGS} $(find src -type f -name '*.c') -o "${TARGET}"
       ;;
