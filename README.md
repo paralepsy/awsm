@@ -3,7 +3,7 @@
 AWeSoMe and extremely small fantasy console with minimalist graphics
 
 ## architecture
-an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and the other 32 kib is for vram (256x128 screen). all data blocks are linked into sram starting at 0 before runtime. also the stack grows upwards. each byte in vram is an index into the rgb332 palette, which is either the default or a custom palette set by the user. for syntax and semantics examples see the `examples` directory in `main`.
+an awsm program gets 64 kib of ram. 32 kib is for sram (data + stack + etc) and the other 32 kib is for vram (256x128 screen). all data blocks are linked into sram starting at 0 before runtime. also the stack grows upwards. each byte in vram is an index into the rgb332 palette, which is either the default or a custom palette set by the user. you can press the escape key to quit any AWSM window, other keys are listed in the section about reserved symbols. for syntax and semantics examples see the `examples` directory in `main`.
 
 ## quick start
 ```sh
@@ -64,25 +64,25 @@ the following commands are available:
 ## reserved symbols
 the following symbols are reserved by the assembler and cannot be used as identifiers, but they are different from registers and instructions and keywords in that all of them resolve to numeric values.
 
-| name             | does                 |
-|------------------|----------------------|
-| `w`              | `1`, W key           |
-| `a`              | `2`, A key           |
-| `s`              | `4`, S key           |
-| `d`              | `8`, D key           |
-| `ent`            | `16`, Enter key      |
-| `spc`            | `32`, Space key      |
-| `tab`            | `64`, Tab key        |
-| `bak`            | `128`, Backspace key |
-| `exit`           | `0`, interrupt code  |
-| `zget`           | `1`, interrupt code  |
-| `zput`           | `2`, interrupt code  |
-| `xget`           | `3`, interrupt code  |
-| `xput`           | `4`, interrupt code  |
-| `init`           | `5`, interrupt code  |
-| `inix`           | `6`, interrupt code  |
-| `rend`           | `7`, interrupt code  |
-| `dbug`           | `8`, interrupt code  |
+| name             | does                     |
+|------------------|--------------------------|
+| `w`              | `1`, W or up arrow key   |
+| `a`              | `2`, A or left arrow key |
+| `s`              | `4`, S or down arrow key |
+| `d`              | `8`, D or right key      |
+| `ent`            | `16`, Enter key          |
+| `spc`            | `32`, Space key          |
+| `tab`            | `64`, Tab key            |
+| `bak`            | `128`, Backspace key     |
+| `exit`           | `0`, interrupt code      |
+| `zget`           | `1`, interrupt code      |
+| `zput`           | `2`, interrupt code      |
+| `xget`           | `3`, interrupt code      |
+| `xput`           | `4`, interrupt code      |
+| `init`           | `5`, interrupt code      |
+| `inix`           | `6`, interrupt code      |
+| `rend`           | `7`, interrupt code      |
+| `dbug`           | `8`, interrupt code      |
 
 ## streams
 every AWSM program can be provided with handles to 65536 files from the host system. to see how to add them, run `awsm --help`. 0 being `/dev/stdin`, 1 being `/dev/stdout`, and 2 being `/dev/stderr` is guaranteed. since it would be tedious to refer to file handles by numeric ID, AWSM provides a simple syntax for it. `@"file_name"` resolves to the numeric ID of the provided file.
