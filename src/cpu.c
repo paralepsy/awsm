@@ -3,6 +3,7 @@
 #endif
 
 #include <stdint.h>
+#include <string.h>
 
 #include "ast.h"
 #include "cpu.h"
@@ -27,6 +28,7 @@ void awsm_cpu_lnk(awsm_cpu * cpu) {
   }
 
   cpu->ram = arena_alloc(cpu->arena, AWSM_CPU_RAM);
+  memset(cpu->ram, 0, AWSM_CPU_RAM);
 
   for (uint16_t i = 0; i < cpu->ast.data.count; i++) {
     awsm_ast_data data = cpu->ast.data.items[i];
@@ -266,10 +268,8 @@ void awsm_cpu_run(awsm_cpu * cpu) {
             for (int dy = 0; dy < AWSM_CPU_SCALE; dy++) {
               uint32_t * dst_row =
                   cpu->vid.buf + ((dst_y + dy) * AWSM_CPU_RWIDTH) + dst_x;
-              dst_row[0] = color;
-              dst_row[1] = color;
-              dst_row[2] = color;
-              dst_row[3] = color;
+              for (int dx = 0; dx < AWSM_CPU_SCALE; dx++)
+                dst_row[dx] = color;
             }
           }
         }

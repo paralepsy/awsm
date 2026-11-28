@@ -33,7 +33,7 @@ int main(int argc, char ** argv) {
                   .arena = &immortal,
                   .status = 0,
 #ifdef AWSM_VID
-                  .vid = {.title = "AWSM Window (4x scaled 256x128 RGB332)",
+                  .vid = {.title = "AWSM Window",
                           .width = AWSM_CPU_RWIDTH,
                           .height = AWSM_CPU_RHEIGHT}
 #endif
