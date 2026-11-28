@@ -278,13 +278,13 @@ void awsm_cpu_run(awsm_cpu * cpu) {
           goto die;
 
         cpu->reg[AWSM_INSN_V2] = 0;
-        if (cpu->vid.keys['W'])
+        if (cpu->vid.keys['W'] || cpu->vid.keys['\x11'])
           cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_W;
-        if (cpu->vid.keys['A'])
+        if (cpu->vid.keys['A'] || cpu->vid.keys['\x14'])
           cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_A;
-        if (cpu->vid.keys['S'])
+        if (cpu->vid.keys['S'] || cpu->vid.keys['\x12'])
           cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_S;
-        if (cpu->vid.keys['D'])
+        if (cpu->vid.keys['D'] || cpu->vid.keys['\x13'])
           cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_D;
         if (cpu->vid.keys['\n'])
           cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_ENT;
@@ -294,6 +294,8 @@ void awsm_cpu_run(awsm_cpu * cpu) {
           cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_TAB;
         if (cpu->vid.keys['\b'])
           cpu->reg[AWSM_INSN_V2] |= AWSM_CPU_BAK;
+        if (cpu->vid.keys['\x1b'])
+          goto die;
 
         int64_t now = fenster_time();
         int64_t elapsed = now - cpu->last_frame;

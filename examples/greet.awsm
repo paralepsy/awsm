@@ -5,7 +5,7 @@ data.max = 64;
 
 code.main {
   # print data.msg
-  mov r0, @"stdout";
+  mov r0, @"/dev/stdout";
   mov r1, data.msg;
   int zput;
 
@@ -14,13 +14,13 @@ code.main {
   add sp, sp, data.max;
 
   # r0 = stream, r1 = dest addr, r2 = max chars, r4 = chars read
-  mov r0, @"stdin";
+  mov r0, @"/dev/stdin";
   mov r1, r5;
   mov r2, data.max;
   int zget;
 
   # print data.grt
-  mov r0, @"stdout";
+  mov r0, @"/dev/stdout";
   mov r1, data.grt;
   int zput;
 
