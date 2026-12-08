@@ -2,7 +2,6 @@
 #define AWSM_ARGS_H
 
 #include <stdbool.h>
-#include <stdint.h>
 #include <stdio.h>
 
 #include "util.h"

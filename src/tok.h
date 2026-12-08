@@ -2,7 +2,6 @@
 #define AWSM_TOK_H
 
 #include <stddef.h>
-#include <stdint.h>
 #include <stdio.h>
 
 #include "arg.h"

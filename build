@@ -13,13 +13,13 @@ fi
 
 if [ -z "${NOVID-}" ]; then
   case "$(uname -s)" in
-    Darwin) CFLAGS="${CFLAGS:-} -framework Cocoa -framework AudioToolbox -DAWSM_VID" ;;
-    *) CFLAGS="${CFLAGS:-} -lX11 -lasound -DAWSM_VID" ;;
+    Darwin) CFLAGS="${CFLAGS:-} -framework Cocoa -DAWSM_VID" ;;
+    *) CFLAGS="${CFLAGS:-} -lX11 -DAWSM_VID" ;;
   esac
 fi
 
 : "${CC:=clang}"
-CFLAGS="${CFLAGS:-} -std=gnu99 -Wall -Wextra -Wpedantic -Wno-gnu-zero-variadic-macro-arguments -DAWSM_VERSION=\"3.0.0\""
+CFLAGS="${CFLAGS:-} -std=c99 -Wall -Wextra -Wpedantic -Wno-gnu-zero-variadic-macro-arguments -DAWSM_VERSION=\"3.0.0\""
 : "${FC:=clang-format}"
 : "${FFLAGS:=-i}"
 : "${TARGET:=awsm}"
@@ -71,7 +71,7 @@ for arg in "$@"; do
       fetch_dep "src/arena.h" "https://github.com/tsoding/arena" "arena.h"
       [ -z "${NOVID-}" ] && fetch_dep "src/fenster.h" "https://codeberg.org/paralepsy/fenster" "fenster.h"
 
-      ${CC} ${CFLAGS} $(find src -type f -name '*.c') -o "${TARGET}"
+      $CC $(find src -type f -name '*.c') $CFLAGS -o "$TARGET"
       ;;
     *)
       printf 'unknown command: %s\n' "${arg}" >&2

@@ -220,6 +220,8 @@ void awsm_cpu_run(awsm_cpu * cpu) {
           fputc(cpu->ram[a], cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp);
         if (x)
           cpu->reg[AWSM_INSN_R4] = a;
+
+        fflush(cpu->args.files.items[cpu->reg[AWSM_INSN_R0]].fp);
         break;
       }
 #ifdef AWSM_VID
